@@ -1,0 +1,57 @@
+use "std\\Win.eden";
+use "std\\Error.eden";
+
+/*
+* Stack v.0.1
+*
+* Error codes:
+* -1: stack overflow
+* -2: stack underflow
+*/
+class Stack {
+
+    field int maxSize;
+    field Array stackArray;
+    field int top;
+
+    constructor Stack new(int maxS) {
+        let maxSize = maxS;
+        let stackArray = alloc(maxSize);
+        let top = -1;
+        return this;
+    }
+
+    method void push(int value) {
+        var int maxElement;
+        let maxElement = maxSize - 1;
+        if (top = maxElement) {
+            do Error.report(-1);
+            return; // Error stack overflow
+        }
+        let top = top + 1;
+        let stackArray[top*4] = value;
+        return;
+    }
+
+    method int pop() {
+        var int value;
+        if (top = -1) {
+            do Error.report(-2);
+            return; // Error stack underflow
+        }
+        let value = stackArray[top*4];
+        let top = top - 1;
+        return value;
+    }
+
+    method int peek() {
+        var int value;
+        if (top = -1) {
+            do Error.report(-2);
+            return; // Error stack underflow
+        }
+        let value = stackArray[top*4];
+        return value;
+    }
+
+}

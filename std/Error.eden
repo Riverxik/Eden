@@ -1,0 +1,22 @@
+use "std\\Win.eden";
+
+class Error {
+    //field char msg; TODO!
+
+    func void report(int code) {
+        var char msg;
+        var int tmp;
+        let msg = alloc(5); // 'ERR: '
+        let msg[0] = 69;
+        let msg[1] = 82;
+        let msg[2] = 82;
+        let msg[3] = 58;
+        let msg[4] = 32;
+
+        do Win.printData(msg, 5);
+        do Win.printInt(code);
+        let tmp = free(msg);
+        return;
+    }
+
+}

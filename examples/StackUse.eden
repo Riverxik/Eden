@@ -1,0 +1,27 @@
+use "std\\Stack.eden";
+
+class StackUse {
+
+    func void main() {
+        var int res;
+        var Stack s;
+        let s = Stack.new(4);
+        do s.push(11);
+        do s.push(22);
+        do s.push(33);
+        do s.push(44);
+        do s.push(55);
+        do Win.printInt(s.peek());
+        do Win.printInt(s.pop());
+        do Win.printInt(s.peek());
+        do Win.printInt(s.pop());
+        do Win.printInt(s.peek());
+        do Win.printInt(s.pop());
+        do Win.printInt(s.peek());
+        do Win.printInt(s.pop());
+        do Win.printInt(s.peek());
+        do Win.printInt(s.pop());
+        return;
+    }
+
+}
