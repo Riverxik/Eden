@@ -32,7 +32,7 @@ The stuff required for be self-hosted (In my opinion):
 - [x] Type: Char
 - [x] Notion of Array
 - [ ] List structure
-- [ ] Stack structure
+- [x] Stack structure
 - [x] Conditional statements (if-else)
 - [x] Loop statement (while)
 ---
@@ -228,6 +228,26 @@ use "Point.eden";
 use "/home/eden/std/Math.eden";
 
 class YourClass { ... }
+```
+
+This is more of a nice example of "hello world" using import Win class from stdlib.
+```eden
+use "std\\Win.eden";
+
+class HelloEden {
+
+    func void main() {
+        var int tmp;
+        var char c, ln;
+        let ln = alloc(1);
+        let ln[0] = 10;
+        let c = "Hello, Eden! <3";
+        let tmp = Win.printData(c, 15);
+        let tmp = Win.printData(ln, 1);
+        return;
+    }
+
+}
 ```
 
 ### Variable definition and assignment
