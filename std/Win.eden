@@ -18,6 +18,24 @@ class Win {
         return resultCode + 48; // 48 - '0';
     }
 
+    func int printDataLn(Array data, int sizeToWrite) {
+        var int stdOutCode, stdOutHandle, writtenBuff, resultCode, tmp;
+        var char ln;
+        let writtenBuff = alloc(1); // Allocate buffer for result bytes written.
+        let stdOutCode = -11;       // Constant for standard console write handler.
+        // Get std handler.
+        let stdOutHandle = win("GetStdHandle", stdOutCode);
+        // Prepare new line symbol.
+        let ln = alloc(1);
+        let ln[0] = 10;
+        // Write to console and get resultCode (!=0 is success)
+        let resultCode = win("WriteFile", stdOutHandle, data, sizeToWrite, writtenBuff, 0);
+        let tmp = win("WriteFile", stdOutHandle, ln, 1, writtenBuff, 0);
+        let tmp = free(writtenBuff);
+        let tmp = free(ln);
+        return resultCode + 48; // 48 - '0';
+    }
+
     // ptr      00 00 00 00 -> dword
     // int      00 00       -> word
     // char     00          -> byte
