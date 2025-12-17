@@ -1,0 +1,15 @@
+use "std\\Win.eden";
+
+class HelloEden {
+
+    func void main() {
+        var int tmp;
+        var char c, ln;
+        let ln = alloc(1);
+        let ln[0] = 10;
+        let c = "Hello, Eden! <3";
+        let tmp = Win.printDataLn(c, 15);
+        return;
+    }
+
+}
