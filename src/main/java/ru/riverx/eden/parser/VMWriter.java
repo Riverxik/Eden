@@ -25,6 +25,14 @@ public class VMWriter {
         vmCode.add(new OpPop(segment, index));
     }
 
+    public void writePushStatic(String className, int index) {
+        vmCode.add(new OpPushStatic(className, index));
+    }
+
+    public void writePopStatic(String className, int index) {
+        vmCode.add(new OpPopStatic(className, index));
+    }
+
     public void writeArithmetic(VMCommand cmd) {
         writeArithmetic(cmd, null);
     }

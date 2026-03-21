@@ -15,7 +15,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class ParserEngine {
 
@@ -48,6 +50,7 @@ public class ParserEngine {
     private final SymbolTable symbolTable;
     private final VMWriter writer;
     private int uniqueNumber = 0;
+    private final Map<String, Integer> staticCountByClass = new LinkedHashMap<>();
 
     public ParserEngine(List<Token> tokens, String filename) {
         this.tokens = tokens;
@@ -116,6 +119,7 @@ public class ParserEngine {
         asmCode.add("\teden_that resd 1");
         asmCode.add("\teden_temp resd 1");
         asmCode.add("\teden_r13 resd 1");
+        addStaticVariables(asmCode);
         asmCode.add("section .text");
         // Eden Alloc
         asmCode.add(";Expects a number on the stack - how much bytes allocate");
@@ -240,6 +244,14 @@ public class ParserEngine {
         asmCode.add("\tcall ExitProcess");
     }
 
+    private void addStaticVariables(List<String> asmCode) {
+        for (Map.Entry<String, Integer> entry : staticCountByClass.entrySet()) {
+            for (int i = 0; i < entry.getValue(); i++) {
+                asmCode.add("\teden_static_" + entry.getKey() + "_" + i + " resd 1");
+            }
+        }
+    }
+
     private void printTranslateInfo() {
         if (errorCount > 0) {
             System.err.printf("[%s] Translating failed with %d errors!%n", className, errorCount);
@@ -318,6 +330,7 @@ public class ParserEngine {
         parseClassVarDec();
         parseSubroutineDec();
         expectTokenValue("}");
+        staticCountByClass.put(className, symbolTable.varCount(SymbolKind.STATIC));
         symbolTable.resetKindCountClass();
         printTranslateInfo();
     }
@@ -471,7 +484,7 @@ public class ParserEngine {
         Variable variable = symbolTable.findVariable(variableName);
         if (expectTokenValue(false, "[")) {
             acceptToken();
-            writer.writePush(variable.getKind(), variable.getIndex());
+            writeVariablePush(variable);
             parseExpression();
             if ("int".contentEquals(variable.getType())) {
                 writer.writeConstant("4");
@@ -489,7 +502,7 @@ public class ParserEngine {
             writer.writePush(TEMP, 0);
             writer.writePop(THAT, 0);
         } else {
-            writer.writePop(variable.getKind(), variable.getIndex());
+            writeVariablePop(variable);
         }
         expectTokenValue(";"); acceptToken();
     }
@@ -709,7 +722,7 @@ public class ParserEngine {
                     // array
                     String name = parseIdentifier();
                     Variable variable = symbolTable.findVariable(name);
-                    writer.writePush(variable.getKind(), variable.getIndex());
+                    writeVariablePush(variable);
                     acceptToken(); // [
                     parseExpression();
                     if ("int".contentEquals(variable.getType())) {
@@ -737,7 +750,7 @@ public class ParserEngine {
                     // Identifier
                     String name = parseIdentifier();
                     Variable variable = symbolTable.findVariable(name);
-                    writer.writePush(variable.getKind(), variable.getIndex());
+                    writeVariablePush(variable);
                 }
                 break;
             }
@@ -858,7 +871,7 @@ public class ParserEngine {
             try {
                 // a.calculate()
                 Variable variable = symbolTable.findVariable(identifierName);
-                writer.writePush(variable.getKind(), variable.getIndex());
+                writeVariablePush(variable);
                 nArgs++;
                 callName = variable.getType() + "." + subName;
             } catch (RuntimeException ignored) {
@@ -963,5 +976,21 @@ public class ParserEngine {
 
     private int getUniqueNumber() {
         return uniqueNumber++;
+    }
+
+    private void writeVariablePush(Variable variable) {
+        if ("static".equals(variable.getKind())) {
+            writer.writePushStatic(className, variable.getIndex());
+            return;
+        }
+        writer.writePush(variable.getKind(), variable.getIndex());
+    }
+
+    private void writeVariablePop(Variable variable) {
+        if ("static".equals(variable.getKind())) {
+            writer.writePopStatic(className, variable.getIndex());
+            return;
+        }
+        writer.writePop(variable.getKind(), variable.getIndex());
     }
 }
