@@ -49,7 +49,7 @@ public class Tokenizer {
                 if (curr == '\n') { line++; }
             } else if (curr == '/' && isComment()) { ignoreSpecialComments(); }
             else if (Character.isDigit(curr)) { tokenizedList.add(tokenizeDigit(curr)); }
-            else if (Character.isLetter(curr)) { tokenizedList.add(tokenizeWord(curr)); }
+            else if (Character.isLetter(curr) || curr == '_') { tokenizedList.add(tokenizeWord(curr)); }
             else if (curr == '"') { tokenizedList.add(tokenizeStringConstant()); }
             else { tokenizedList.add(tokenizeSymbol(curr)); }
         }
