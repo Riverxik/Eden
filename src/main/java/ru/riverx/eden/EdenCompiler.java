@@ -1,5 +1,6 @@
 package ru.riverx.eden;
 
+import ru.riverx.eden.exceptions.CompilationException;
 import ru.riverx.eden.tokenizer.Tokenizer;
 import ru.riverx.eden.parser.ParserEngine;
 
@@ -33,12 +34,16 @@ public class EdenCompiler {
     }
 
     private static void compileFile(String filename) {
-        String fileContent = readFile(filename);
-        Tokenizer tokenizer = new Tokenizer(filename, fileContent);
-        //tokenizer.printTokens();
-        ParserEngine engine = new ParserEngine(tokenizer.getTokenList(), filename);
-        writeToFile(filename, engine.getStatements());
-        compileAsmFile(filename);
+        try {
+            String fileContent = readFile(filename);
+            Tokenizer tokenizer = new Tokenizer(filename, fileContent);
+            ParserEngine engine = new ParserEngine(tokenizer.getTokenList(), filename);
+            writeToFile(filename, engine.getStatements());
+            compileAsmFile(filename);
+        } catch (CompilationException e) {
+            System.err.println(e.getMessage());
+            System.exit(1);
+        }
     }
 
     private static String readFile(String filename) {

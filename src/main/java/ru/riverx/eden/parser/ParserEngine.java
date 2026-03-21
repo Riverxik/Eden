@@ -1,6 +1,7 @@
 package ru.riverx.eden.parser;
 
 import ru.riverx.eden.exceptions.NoMainFuncException;
+import ru.riverx.eden.exceptions.CompilationException;
 import ru.riverx.eden.parser.high.SymbolKind;
 import ru.riverx.eden.parser.high.SymbolTable;
 import ru.riverx.eden.parser.high.Variable;
@@ -45,7 +46,6 @@ public class ParserEngine {
     private int index;
     private Token currentToken;
     private boolean wasReturn = false;
-    private int errorCount = 0;
     private final long compilationTime;
     private final SymbolTable symbolTable;
     private final VMWriter writer;
@@ -56,6 +56,9 @@ public class ParserEngine {
         this.tokens = tokens;
         this.className = filename;
         this.index = 0;
+        if (tokens.isEmpty()) {
+            throw new CompilationException(String.format("ERROR: [%s:%d]: Empty source file", filename, 1));
+        }
         this.currentToken = tokens.get(index);
         this.symbolTable = new SymbolTable();
         this.writer = new VMWriter();
@@ -253,12 +256,7 @@ public class ParserEngine {
     }
 
     private void printTranslateInfo() {
-        if (errorCount > 0) {
-            System.err.printf("[%s] Translating failed with %d errors!%n", className, errorCount);
-            System.exit(1);
-        } else {
-            System.out.printf("[%s] Translation done in %d ms%n", className, compilationTime);
-        }
+        System.out.printf("[%s] Translation done in %d ms%n", className, compilationTime);
     }
 
     private void parseLibs() {
@@ -268,19 +266,17 @@ public class ParserEngine {
         expectTokenValue("use"); acceptToken();
         String libNameWithPath = expectAndGetStringConstant();
         if (libNameWithPath.isEmpty()) {
-            printError(currentToken, "Filename for include is empty: " + libNameWithPath);
-            return;
+            throw error(currentToken, "Filename for include is empty: " + libNameWithPath);
         }
 
         if (usedClasses.contains(libNameWithPath)) {
-            printError(currentToken, "Class already included: " + libNameWithPath);
+            throw error(currentToken, "Class already included: " + libNameWithPath);
         } else {
             usedClasses.add(libNameWithPath);
 
             Path sourcePath = Paths.get(libNameWithPath);
             if (!Files.exists(sourcePath)) {
-                printError(currentToken, "File does not exists: " + sourcePath);
-                return;
+                throw error(currentToken, "File does not exists: " + sourcePath);
             }
 
             try {
@@ -289,8 +285,7 @@ public class ParserEngine {
                 List<Token> libTokens = tokenizer.getTokenList();
                 tokens.addAll(libTokens);
             } catch (IOException e) {
-                printError(currentToken, "Unable to import file: " + sourcePath + ", cause: " + e.getMessage());
-                return;
+                throw error(currentToken, "Unable to import file: " + sourcePath + ", cause: " + e.getMessage());
             }
         }
         expectTokenValue(";"); acceptToken();
@@ -337,14 +332,13 @@ public class ParserEngine {
 
     private void validateClassName() {
         if (!currentToken.getValue().equals(className)) {
-            printError(currentToken, "Name of the class must be equal to the filename");
-            System.exit(1);
+            throw error(currentToken, "Name of the class must be equal to the filename");
         }
     }
 
     private void parseClassName() {
         if (!Character.isUpperCase(currentToken.getValue().charAt(0))) {
-            printError(currentToken, "Class name must start with the capital letter");
+            throw error(currentToken, "Class name must start with the capital letter");
         }
         acceptToken();
     }
@@ -389,7 +383,7 @@ public class ParserEngine {
             case "constructor": idx = 0; break;
             case "func": idx = 1; break;
             case "method": idx = 2; break;
-            default: printError(currentToken, "Unexpected kind of subroutine");
+            default: throw error(currentToken, "Unexpected kind of subroutine");
         }
         acceptToken();
         return idx;
@@ -424,8 +418,7 @@ public class ParserEngine {
                 String name = parseIdentifier();
                 symbolTable.defineSubroutine(name, type, "arg");
             } else {
-                printError(currentToken, "Expected ',' or ')' but found");
-                System.exit(1);
+                throw error(currentToken, "Expected ',' or ')' but found");
             }
         }
     }
@@ -438,7 +431,7 @@ public class ParserEngine {
         wasReturn = false;
         parseStatements(); // Maybe should check for return type also
         if (!wasReturn) {
-            printError(currentToken, "Every method must return!");
+            throw error(currentToken, "Every method must return!");
         }
         expectTokenValue("}"); acceptToken();
     }
@@ -524,7 +517,7 @@ public class ParserEngine {
             acceptToken();
             parseBlockStatement();
             if (isIfReturn ^ wasReturn) {
-                printError(currentToken, "All `if` branches must return if `return` presents at least in one of them");
+                throw error(currentToken, "All `if` branches must return if `return` presents at least in one of them");
             }
         }
         writer.writeLabel(l2);
@@ -768,7 +761,7 @@ public class ParserEngine {
                 expectTokenValue(")"); acceptToken();
                 break;
             }
-            default: printError(currentToken, "Can't be right");
+            default: throw error(currentToken, "Can't be right");
         }
     }
 
@@ -834,7 +827,7 @@ public class ParserEngine {
                 expectTokenValue(")"); // Does not accept here, cause after keyword constant acceptToken will call.
             } break;
             default:
-                printError(currentToken, "Unknown keyword");
+                throw error(currentToken, "Unknown keyword");
         }
     }
 
@@ -900,7 +893,7 @@ public class ParserEngine {
                 parseExpression();
                 count++;
             } else {
-                System.exit(1);
+                throw error(currentToken, "Expected ',' or ')' but found");
             }
         }
         return count;
@@ -921,7 +914,10 @@ public class ParserEngine {
 
     private String expectAndGetStringConstant() {
         Token.TokenType type = currentToken.getType();
-        assert type == Token.TokenType.STRING_CONSTANT;
+        if (type != Token.TokenType.STRING_CONSTANT) {
+            throw error(currentToken, String.format("expected [%s], but found [%s `%s`]",
+                    Token.TokenType.STRING_CONSTANT, type, currentToken.getValue()));
+        }
         String strConstWinCallName = currentToken.getValue();
         acceptToken();
         return strConstWinCallName;
@@ -932,16 +928,15 @@ public class ParserEngine {
         boolean isPrimitiveType = isFunc ? primFuncTypes.contains(tokenValue) : primTypes.contains(tokenValue);
         boolean isClassName = Character.isUpperCase(tokenValue.charAt(0));
         if (!isPrimitiveType && !isClassName) {
-            printError(currentToken, String.format("expected primitive type or Class, but found [%s]", tokenValue));
-            errorCount++;
+            throw error(currentToken, String.format("expected primitive type or Class, but found [%s]", tokenValue));
         }
     }
 
     private void expectIdentifier() {
         Token.TokenType type = currentToken.getType();
         if (!type.equals(Token.TokenType.IDENTIFIER)) {
-            printError(currentToken, String.format("expected [%s], but found [%s `%s`]", Token.TokenType.IDENTIFIER, type, currentToken.getValue()));
-            errorCount++;
+            throw error(currentToken, String.format("expected [%s], but found [%s `%s`]",
+                    Token.TokenType.IDENTIFIER, type, currentToken.getValue()));
         }
     }
 
@@ -953,8 +948,7 @@ public class ParserEngine {
         String tokenValue = currentToken.getValue();
         boolean isContain = Arrays.asList(expected).contains(tokenValue);
         if (!isContain && isRequired) {
-            printError(currentToken, String.format("expected %s, but found [%s]", Arrays.toString(expected), tokenValue));
-            errorCount++;
+            throw error(currentToken, String.format("expected %s, but found [%s]", Arrays.toString(expected), tokenValue));
         }
         return isContain;
     }
@@ -963,15 +957,23 @@ public class ParserEngine {
         if (index + 1 < tokens.size()) {
             return tokens.get(index + 1);
         }
-        return tokens.get(index); // Might be a bug
+        return eofToken();
     }
 
     private void acceptToken() {
+        if (index + 1 >= tokens.size()) {
+            throw error(currentToken, "Unexpected end of input");
+        }
         currentToken = tokens.get(++index);
     }
 
-    private void printError(Token token, String message) {
-        System.err.printf("ERROR: [%s:%d]: %s%n", token.getFilename(), token.getLine(), message);
+    private CompilationException error(Token token, String message) {
+        return new CompilationException(String.format("ERROR: [%s:%d]: %s", token.getFilename(), token.getLine(), message));
+    }
+
+    private Token eofToken() {
+        Token last = tokens.get(tokens.size() - 1);
+        return new Token("<EOF>", Token.TokenType.SYMBOL, last.getFilename(), last.getLine());
     }
 
     private int getUniqueNumber() {

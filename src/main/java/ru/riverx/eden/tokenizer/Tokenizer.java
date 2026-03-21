@@ -1,5 +1,7 @@
 package ru.riverx.eden.tokenizer;
 
+import ru.riverx.eden.exceptions.CompilationException;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -69,7 +71,7 @@ public class Tokenizer {
         switch (getNextChar()) {
             case '/': processSingleLineComment(); break;
             case '*': processMultiLineComment(); break;
-            default: System.err.println("ERROR: unknown character in special comment");
+            default: throw error("unknown character in special comment");
         }
     }
 
@@ -142,8 +144,7 @@ public class Tokenizer {
     private Token tokenizeSymbol(char curr) {
         int index = SYMBOLS.indexOf(curr);
         if (index == -1) {
-            System.err.println("ERROR: unsupported symbol: " + curr);
-            System.exit(-1);
+            throw error("unsupported symbol: " + curr);
         }
 
         switch (curr) {
@@ -174,4 +175,8 @@ public class Tokenizer {
     private boolean hasNextChar() { return charCount < length; }
 
     private char getNextChar() { return input.charAt(charCount++); }
+
+    private CompilationException error(String message) {
+        return new CompilationException(String.format("ERROR: [%s:%d]: %s", filename, line, message));
+    }
 }
