@@ -35,12 +35,17 @@ public class ParserEngine {
     public static final String ARGUMENT = "argument";
     public static final String TEMP = "temp";
     public static final String THAT = "that";
+    private static final String TYPE_UNKNOWN = "unknown";
+    private static final String TYPE_NULL = "null";
+    private static final String TYPE_ARRAY = "Array";
 
     private final List<String> primTypes = Arrays.asList("int", "char", "bool");
     private final List<String> primFuncTypes = Arrays.asList("int", "char", "bool", "void");
     private final List<Token> tokens;
     private final List<String> externWinCallList = new ArrayList<>();
     private final List<String> usedClasses = new ArrayList<>();
+    private final Map<String, SubroutineSignature> subroutineSignatures = new LinkedHashMap<>();
+    private final List<PendingCall> pendingCalls = new ArrayList<>();
     private String className;
     private String mainFuncName;
     private int index;
@@ -51,6 +56,7 @@ public class ParserEngine {
     private final VMWriter writer;
     private int uniqueNumber = 0;
     private final Map<String, Integer> staticCountByClass = new LinkedHashMap<>();
+    private String currentSubroutineReturnType = null;
 
     public ParserEngine(List<Token> tokens, String filename) {
         this.tokens = tokens;
@@ -65,6 +71,7 @@ public class ParserEngine {
         long start = System.currentTimeMillis();
         parseProgram();
         this.compilationTime = System.currentTimeMillis() - start;
+        validatePendingCalls();
         validateMain();
     }
 
@@ -367,11 +374,13 @@ public class ParserEngine {
         while (expectTokenValue(false, "constructor", "func", "method")) {
             int subIndex = parseSubroutineKind();
             if (subIndex == 2) { symbolTable.defineSubroutine("this", className, "arg"); }
-            parseSubroutineType(true);
+            String returnType = parseSubroutineType(true);
             String subName = parseIdentifier();
+            String fullName = className + "." + subName;
             expectTokenValue("("); acceptToken();
-            parseParameterList();
+            ParameterListInfo parameterListInfo = parseParameterList();
             expectTokenValue(")"); acceptToken();
+            registerSubroutineSignature(fullName, returnType, parameterListInfo.paramTypes, subIndex == 2);
             parseSubroutineBody(subIndex, subName);
             symbolTable.resetKindCountSubroutine();
         }
@@ -403,24 +412,28 @@ public class ParserEngine {
         return name;
     }
 
-    private void parseParameterList() {
+    private ParameterListInfo parseParameterList() {
         boolean isEmpty = expectTokenValue(false, ")");
         if (isEmpty) {
-            return;
+            return new ParameterListInfo(new ArrayList<String>());
         }
+        List<String> paramTypes = new ArrayList<>();
         String paramType = parseSubroutineType(false);
         String paramName = parseIdentifier();
         symbolTable.defineSubroutine(paramName, paramType, "arg");
+        paramTypes.add(paramType);
         while (!expectTokenValue(false, ")")) {
             if (expectTokenValue( ",")) {
                 acceptToken();
                 String type = parseType(); acceptToken();
                 String name = parseIdentifier();
                 symbolTable.defineSubroutine(name, type, "arg");
+                paramTypes.add(type);
             } else {
                 throw error(currentToken, "Expected ',' or ')' but found");
             }
         }
+        return new ParameterListInfo(paramTypes);
     }
 
     private void parseSubroutineBody(int subIndex, String subName) {
@@ -428,11 +441,14 @@ public class ParserEngine {
         parseVarDec();
         // subIndex -> [ 0 - constructor, 1 - function, 2 - method ]
         writeSubroutineDeclaration(subIndex, subName);
+        SubroutineSignature signature = subroutineSignatures.get(className + "." + subName);
+        currentSubroutineReturnType = signature == null ? TYPE_UNKNOWN : signature.returnType;
         wasReturn = false;
         parseStatements(); // Maybe should check for return type also
         if (!wasReturn) {
             throw error(currentToken, "Every method must return!");
         }
+        currentSubroutineReturnType = null;
         expectTokenValue("}"); acceptToken();
     }
 
@@ -488,7 +504,8 @@ public class ParserEngine {
             isArray = true;
         }
         expectTokenValue("="); acceptToken();
-        parseExpression();
+        String expressionType = parseExpression();
+        validateAssignmentType(variable.getType(), expressionType, currentToken);
         if (isArray) {
             writer.writePop(TEMP, 0);
             writer.writePop(POINTER, 1);
@@ -558,165 +575,180 @@ public class ParserEngine {
 
     private void parseReturn() {
         expectTokenValue(RETURN); acceptToken();
+        String returnType;
         if (!expectTokenValue(false, ";")) {
-            parseExpression();
+            returnType = parseExpression();
         } else {
             writer.writePush(CONSTANT, 0);
+            returnType = "void";
         }
+        validateReturnType(returnType, currentToken);
         writer.writeReturn();
         expectTokenValue(";"); acceptToken();
     }
 
-    private void parseExpression() {
-        part();
-        sum();
-        shift();
-        logical();
-        bitwise();
+    private String parseExpression() {
+        String type = part();
+        type = sum(type);
+        type = shift(type);
+        type = logical(type);
+        type = bitwise(type);
+        return type;
     }
 
-    private void part() {
-        unary();
+    private String part() {
+        return unary();
     }
 
-    private void unary() {
-        Token t = tokens.get(index);
+    private String unary() {
+        boolean hasUnaryMinus = false;
         if (expectTokenValue(false, "+", "-")) {
+            hasUnaryMinus = "-".equals(currentToken.getValue());
             acceptToken();
         }
-        parseTerm();
-        if (t.getValue().equals("-")) {
+        String type = parseTerm();
+        if (hasUnaryMinus) {
             writeOp('-', true);
+            return "int";
         }
-        starSlash();
+        return starSlash(type);
     }
 
-    private void starSlash() {
+    private String starSlash(String leftType) {
         if (expectTokenValue(false, "*")) {
             acceptToken();
             unary();
             writeOp('*', false);
-            starSlash();
+            return starSlash("int");
         }
         if (expectTokenValue(false, "/")) {
             acceptToken();
             unary();
             writeOp('/', false);
-            starSlash();
+            return starSlash("int");
         }
+        return leftType;
     }
 
-    private void sum() {
+    private String sum(String leftType) {
         if (expectTokenValue(false, "+")) {
             acceptToken();
             part();
             writeOp('+', false);
-            sum();
+            return sum("int");
         }
         if (expectTokenValue(false, "-")) {
             acceptToken();
             part();
             writeOp('-', false);
-            sum();
+            return sum("int");
         }
+        return leftType;
     }
 
-    private void shift() {
+    private String shift(String leftType) {
         if (expectTokenValue(false, "<<")) {
             acceptToken();
             part();
-            sum();
+            sum(TYPE_UNKNOWN);
             writer.writeArithmetic(VMCommand.L_SHIFT);
+            return "int";
         }
         if (expectTokenValue(false, ">>")) {
             acceptToken();
             part();
-            sum();
+            sum(TYPE_UNKNOWN);
             writer.writeArithmetic(VMCommand.R_SHIFT);
+            return "int";
         }
+        return leftType;
     }
 
-    private void bitwise() {
+    private String bitwise(String leftType) {
         if (expectTokenValue(false, "&")) {
             acceptToken();
             part();
-            sum();
-            shift();
-            logical();
+            sum(TYPE_UNKNOWN);
+            shift(TYPE_UNKNOWN);
+            logical(TYPE_UNKNOWN);
             writeOp('&', false);
-            bitwise();
+            return bitwise("int");
         }
         if (expectTokenValue(false, "|")) {
             acceptToken();
             part();
-            sum();
-            shift();
-            logical();
+            sum(TYPE_UNKNOWN);
+            shift(TYPE_UNKNOWN);
+            logical(TYPE_UNKNOWN);
             writeOp('|', false);
-            bitwise();
+            return bitwise("int");
         }
+        return leftType;
     }
 
-    private void logical() {
+    private String logical(String leftType) {
         if (expectTokenValue(false, ">")) {
             acceptToken();
             part();
-            sum();
-            shift();
+            sum(TYPE_UNKNOWN);
+            shift(TYPE_UNKNOWN);
             writeOp('>', false);
+            return "bool";
         }
         if (expectTokenValue(false, "<")) {
             acceptToken();
             part();
-            sum();
-            shift();
+            sum(TYPE_UNKNOWN);
+            shift(TYPE_UNKNOWN);
             writeOp('<', false);
+            return "bool";
         }
         if (expectTokenValue(false, "=")) {
             acceptToken();
             part();
-            sum();
-            shift();
+            sum(TYPE_UNKNOWN);
+            shift(TYPE_UNKNOWN);
             writeOp('=', false);
+            return "bool";
         }
         if (expectTokenValue(false, "~")) {
             acceptToken();
             part();
-            sum();
-            shift();
+            sum(TYPE_UNKNOWN);
+            shift(TYPE_UNKNOWN);
             writeOp('~', false);
+            return "bool";
         }
+        return leftType;
     }
 
-    private void parseTerm() {
+    private String parseTerm() {
         switch (currentToken.getType()) {
             case INTEGER_CONSTANT: {
                 String numConst = currentToken.getValue();
                 acceptToken();
                 writer.writeConstant(numConst);
-                break;
+                return "int";
             }
             case STRING_CONSTANT: {
                 String strConst = currentToken.getValue();
                 acceptToken();
                 parseString(strConst);
-                break;
+                return TYPE_ARRAY;
             }
             case KEYWORD: {
-                parseKeywordConstant();
+                String keywordType = parseKeywordConstant();
                 acceptToken();
-                break;
+                return keywordType;
             }
             case IDENTIFIER: {
-                // Variable, array or subroutine call
                 Token next = getNextToken();
                 String value = next.getValue();
                 if (value.equals("[")) {
-                    // array
                     String name = parseIdentifier();
                     Variable variable = symbolTable.findVariable(name);
                     writeVariablePush(variable);
-                    acceptToken(); // [
+                    acceptToken();
                     parseExpression();
                     if ("int".contentEquals(variable.getType())) {
                         writer.writeConstant("4");
@@ -737,29 +769,29 @@ public class ParserEngine {
                         writer.writePop(POINTER, 1);
                         writer.writePush(THAT, 0);
                     }
+                    return variable.getType();
                 } else if (value.equals(".") || value.equals("(")) {
-                    subroutineCall();
+                    return subroutineCall();
                 } else {
-                    // Identifier
                     String name = parseIdentifier();
                     Variable variable = symbolTable.findVariable(name);
                     writeVariablePush(variable);
+                    return variable.getType();
                 }
-                break;
             }
             case SYMBOL: {
                 if (expectTokenValue(false, "-", "~")) {
                     String symbol = currentToken.getValue();
                     acceptToken();
-                    parseTerm();
+                    String innerType = parseTerm();
                     final String symbols = "-~";
                     writeOp(symbols.charAt(symbols.indexOf(symbol)), true);
-                    break;
+                    return "~".equals(symbol) ? "bool" : innerType;
                 }
                 expectTokenValue("("); acceptToken();
-                parseExpression();
+                String type = parseExpression();
                 expectTokenValue(")"); acceptToken();
-                break;
+                return type;
             }
             default: throw error(currentToken, "Can't be right");
         }
@@ -775,44 +807,45 @@ public class ParserEngine {
         }
     }
 
-    private void parseKeywordConstant() {
+    private String parseKeywordConstant() {
         switch (currentToken.getValue()) {
             case "true": { // True is -1
                 writer.writePush(CONSTANT, 1);
                 writer.writeArithmetic(VMCommand.NEG);
-                break;
+                return "bool";
             }
             case "false":
             case "null": {
                 writer.writePush(CONSTANT, 0);
-                break;
+                return "false".equals(currentToken.getValue()) ? "bool" : TYPE_NULL;
             }
             case "this": {
                 writer.writePush(POINTER, 0);
-                break;
+                return className;
             }
             case ALLOC: {
                 expectTokenValue(ALLOC); acceptToken();
                 expectTokenValue("("); acceptToken();
-                int nArgs = parseExpressionList();
+                ExpressionListInfo expressionListInfo = parseExpressionList();
                 expectTokenValue(")"); // Does not accept here, cause after keyword constant acceptToken will call.
-                writer.writeCall("eden_alloc", nArgs);
-                break;
+                writer.writeCall("eden_alloc", expressionListInfo.count);
+                return "int";
             }
             case FREE: {
                 expectTokenValue(FREE); acceptToken();
                 expectTokenValue("("); acceptToken();
-                int nArgs = parseExpressionList();
+                ExpressionListInfo expressionListInfo = parseExpressionList();
                 expectTokenValue(")"); // Does not accept here, cause after keyword constant acceptToken will call.
-                writer.writeCall("eden_free", nArgs);
-                break;
+                writer.writeCall("eden_free", expressionListInfo.count);
+                return "int";
             }
             case "win": {
                 expectTokenValue(WIN); acceptToken();
                 expectTokenValue("("); acceptToken();
                 String winCallName = expectAndGetStringConstant();
                 if (expectTokenValue(false, ",")) { acceptToken(); }
-                int nArgs = parseExpressionList();
+                ExpressionListInfo expressionListInfo = parseExpressionList();
+                int nArgs = expressionListInfo.count;
                 if (nArgs != 0) {
                     List<VM2Asm> currentCode = writer.getCode();
                     List<VM2Asm> tmpList = new ArrayList<>();
@@ -825,7 +858,8 @@ public class ParserEngine {
                 writer.writeRawCall(winCallName);
                 if (!externWinCallList.contains(winCallName)) { externWinCallList.add(winCallName); }
                 expectTokenValue(")"); // Does not accept here, cause after keyword constant acceptToken will call.
-            } break;
+                return "int";
+            }
             default:
                 throw error(currentToken, "Unknown keyword");
         }
@@ -853,10 +887,12 @@ public class ParserEngine {
         }
     }
 
-    private void subroutineCall() {
+    private String subroutineCall() {
         // Examples: Math.sqrt() | sqrt() | a.sqrt()
         String callName;
+        Token callToken = currentToken;
         int nArgs = 0;
+        List<String> actualArgTypes = new ArrayList<>();
         String identifierName = parseIdentifier();
         if (expectTokenValue(false, ".")) {
             acceptToken();
@@ -866,6 +902,7 @@ public class ParserEngine {
                 Variable variable = symbolTable.findVariable(identifierName);
                 writeVariablePush(variable);
                 nArgs++;
+                actualArgTypes.add(variable.getType());
                 callName = variable.getType() + "." + subName;
             } catch (RuntimeException ignored) {
                 // Math.sqrt()
@@ -876,27 +913,36 @@ public class ParserEngine {
             callName = className + "." + identifierName;
         }
         expectTokenValue("("); acceptToken();
-        nArgs += parseExpressionList();
+        ExpressionListInfo expressionListInfo = parseExpressionList();
+        nArgs += expressionListInfo.count;
+        actualArgTypes.addAll(expressionListInfo.expressionTypes);
         expectTokenValue(")"); acceptToken();
+        pendingCalls.add(new PendingCall(callName, nArgs, actualArgTypes, callToken));
         writer.writeCall(callName, nArgs);
+        SubroutineSignature knownSignature = subroutineSignatures.get(callName);
+        if (knownSignature != null) {
+            return knownSignature.returnType;
+        }
+        return TYPE_UNKNOWN;
     }
 
-    private int parseExpressionList() {
+    private ExpressionListInfo parseExpressionList() {
         if (expectTokenValue(false, ")")) {
-            return 0;
+            return new ExpressionListInfo(0, new ArrayList<String>());
         }
         int count = 1;
-        parseExpression();
+        List<String> expressionTypes = new ArrayList<>();
+        expressionTypes.add(parseExpression());
         while (!expectTokenValue(false, ")")) {
             if (expectTokenValue( ",")) {
                 acceptToken();
-                parseExpression();
+                expressionTypes.add(parseExpression());
                 count++;
             } else {
                 throw error(currentToken, "Expected ',' or ')' but found");
             }
         }
-        return count;
+        return new ExpressionListInfo(count, expressionTypes);
     }
 
     private void parseIdentifiers(String kind, String type) {
@@ -994,5 +1040,145 @@ public class ParserEngine {
             return;
         }
         writer.writePop(variable.getKind(), variable.getIndex());
+    }
+
+    private void registerSubroutineSignature(String fullName, String returnType, List<String> parameterTypes, boolean method) {
+        if (subroutineSignatures.containsKey(fullName)) {
+            throw error(currentToken, "Subroutine already defined: " + fullName);
+        }
+        subroutineSignatures.put(fullName, new SubroutineSignature(fullName, returnType, parameterTypes, method));
+    }
+
+    private void validatePendingCalls() {
+        for (PendingCall call : pendingCalls) {
+            SubroutineSignature signature = subroutineSignatures.get(call.callName);
+            if (signature == null) {
+                throw error(call.token, "Unknown function or method: " + call.callName);
+            }
+            int expectedArgCount = signature.method ? signature.getDeclaredArgCount() + 1 : signature.getDeclaredArgCount();
+            if (call.actualArgCount != expectedArgCount) {
+                throw error(call.token, String.format("Wrong argument count for %s: expected %d, got %d",
+                        call.callName, expectedArgCount, call.actualArgCount));
+            }
+            List<String> expectedTypes = signature.getExpectedArgumentTypes();
+            for (int i = 0; i < expectedTypes.size(); i++) {
+                String expectedType = expectedTypes.get(i);
+                String actualType = i < call.actualArgTypes.size() ? call.actualArgTypes.get(i) : TYPE_UNKNOWN;
+                if (!isAssignable(expectedType, actualType)) {
+                    throw error(call.token, String.format("Wrong argument type for %s at position %d: expected %s, got %s",
+                            call.callName, i + 1, expectedType, actualType));
+                }
+            }
+        }
+    }
+
+    private void validateAssignmentType(String expectedType, String actualType, Token token) {
+        if (!isAssignable(expectedType, actualType)) {
+            throw error(token, String.format("Type mismatch in assignment: expected %s, got %s", expectedType, actualType));
+        }
+    }
+
+    private boolean isAssignable(String expectedType, String actualType) {
+        if (actualType == null || TYPE_UNKNOWN.equals(actualType)) {
+            return true;
+        }
+        if (expectedType.equals(actualType)) {
+            return true;
+        }
+        if (("int".equals(expectedType) && "char".equals(actualType))
+                || ("char".equals(expectedType) && "int".equals(actualType))) {
+            return true;
+        }
+        if (TYPE_NULL.equals(actualType) && !isPrimitiveTypeName(expectedType)) {
+            return true;
+        }
+        return false;
+    }
+
+    private boolean isPrimitiveTypeName(String type) {
+        return "int".equals(type) || "char".equals(type) || "bool".equals(type) || "void".equals(type);
+    }
+
+    private void validateReturnType(String actualReturnType, Token token) {
+        if (currentSubroutineReturnType == null || TYPE_UNKNOWN.equals(currentSubroutineReturnType)) {
+            return;
+        }
+        if ("void".equals(currentSubroutineReturnType)) {
+            if (!"void".equals(actualReturnType)) {
+                throw error(token, String.format("Wrong return type: expected void, got %s", actualReturnType));
+            }
+            return;
+        }
+        if ("void".equals(actualReturnType)) {
+            throw error(token, String.format("Wrong return type: expected %s, got void", currentSubroutineReturnType));
+        }
+        if (!isAssignable(currentSubroutineReturnType, actualReturnType)) {
+            throw error(token, String.format("Wrong return type: expected %s, got %s",
+                    currentSubroutineReturnType, actualReturnType));
+        }
+    }
+
+    private static class SubroutineSignature {
+        private final String fullName;
+        private final String returnType;
+        private final List<String> parameterTypes;
+        private final boolean method;
+
+        private SubroutineSignature(String fullName, String returnType, List<String> parameterTypes, boolean method) {
+            this.fullName = fullName;
+            this.returnType = returnType;
+            this.parameterTypes = new ArrayList<>(parameterTypes);
+            this.method = method;
+        }
+
+        private int getDeclaredArgCount() {
+            return parameterTypes.size();
+        }
+
+        private List<String> getExpectedArgumentTypes() {
+            List<String> result = new ArrayList<>();
+            if (method) {
+                result.add(extractClassName(fullName));
+            }
+            result.addAll(parameterTypes);
+            return result;
+        }
+
+        private static String extractClassName(String fullName) {
+            int idx = fullName.indexOf('.');
+            return idx == -1 ? fullName : fullName.substring(0, idx);
+        }
+    }
+
+    private static class PendingCall {
+        private final String callName;
+        private final int actualArgCount;
+        private final List<String> actualArgTypes;
+        private final Token token;
+
+        private PendingCall(String callName, int actualArgCount, List<String> actualArgTypes, Token token) {
+            this.callName = callName;
+            this.actualArgCount = actualArgCount;
+            this.actualArgTypes = new ArrayList<>(actualArgTypes);
+            this.token = token;
+        }
+    }
+
+    private static class ParameterListInfo {
+        private final List<String> paramTypes;
+
+        private ParameterListInfo(List<String> paramTypes) {
+            this.paramTypes = paramTypes;
+        }
+    }
+
+    private static class ExpressionListInfo {
+        private final int count;
+        private final List<String> expressionTypes;
+
+        private ExpressionListInfo(int count, List<String> expressionTypes) {
+            this.count = count;
+            this.expressionTypes = expressionTypes;
+        }
     }
 }
