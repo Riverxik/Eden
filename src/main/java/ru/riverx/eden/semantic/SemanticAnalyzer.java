@@ -9,7 +9,7 @@ import java.util.function.BiFunction;
 
 public class SemanticAnalyzer {
     public static final String TYPE_UNKNOWN = "unknown";
-    private static final String TYPE_NULL = "null";
+    private static final boolean BOOTSTRAP_MINIMAL_MODE = true;
 
     private final SignatureTable signatureTable;
     private final List<PendingCall> pendingCalls = new ArrayList<>();
@@ -60,19 +60,24 @@ public class SemanticAnalyzer {
                 throw error(call.getToken(), String.format("Wrong argument count for %s: expected %d, got %d",
                         call.getCallName(), expectedArgCount, call.getActualArgCount()));
             }
-            List<String> expectedTypes = signature.getExpectedArgumentTypes();
-            for (int i = 0; i < expectedTypes.size(); i++) {
-                String expectedType = expectedTypes.get(i);
-                String actualType = i < call.getActualArgTypes().size() ? call.getActualArgTypes().get(i) : TYPE_UNKNOWN;
-                if (!isAssignable(expectedType, actualType)) {
-                    throw error(call.getToken(), String.format("Wrong argument type for %s at position %d: expected %s, got %s",
-                            call.getCallName(), i + 1, expectedType, actualType));
+            if (!BOOTSTRAP_MINIMAL_MODE) {
+                List<String> expectedTypes = signature.getExpectedArgumentTypes();
+                for (int i = 0; i < expectedTypes.size(); i++) {
+                    String expectedType = expectedTypes.get(i);
+                    String actualType = i < call.getActualArgTypes().size() ? call.getActualArgTypes().get(i) : TYPE_UNKNOWN;
+                    if (!isAssignable(expectedType, actualType)) {
+                        throw error(call.getToken(), String.format("Wrong argument type for %s at position %d: expected %s, got %s",
+                                call.getCallName(), i + 1, expectedType, actualType));
+                    }
                 }
             }
         }
     }
 
     public void validateAssignmentType(String expectedType, String actualType, Token token) {
+        if (BOOTSTRAP_MINIMAL_MODE) {
+            return;
+        }
         if (!isAssignable(expectedType, actualType)) {
             throw error(token, String.format("Type mismatch in assignment: expected %s, got %s", expectedType, actualType));
         }
@@ -91,6 +96,9 @@ public class SemanticAnalyzer {
         if ("void".equals(actualReturnType)) {
             throw error(token, String.format("Wrong return type: expected %s, got void", currentSubroutineReturnType));
         }
+        if (BOOTSTRAP_MINIMAL_MODE) {
+            return;
+        }
         if (!isAssignable(currentSubroutineReturnType, actualReturnType)) {
             throw error(token, String.format("Wrong return type: expected %s, got %s",
                     currentSubroutineReturnType, actualReturnType));
@@ -108,14 +116,7 @@ public class SemanticAnalyzer {
                 || ("char".equals(expectedType) && "int".equals(actualType))) {
             return true;
         }
-        if (TYPE_NULL.equals(actualType) && !isPrimitiveTypeName(expectedType)) {
-            return true;
-        }
         return false;
-    }
-
-    private boolean isPrimitiveTypeName(String type) {
-        return "int".equals(type) || "char".equals(type) || "bool".equals(type) || "void".equals(type);
     }
 
     private CompilationException error(Token token, String message) {

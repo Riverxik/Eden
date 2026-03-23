@@ -91,14 +91,16 @@ public class ParserErrorHandlingTest {
     }
 
     @Test
-    public void throwsStructuredErrorForWrongFunctionArgumentType() {
+    public void throwsStructuredErrorForDuplicateSubroutineDefinition() {
         String source =
                 "class Main {\n" +
-                "  func int sum(int a, int b) {\n" +
-                "    return a + b;\n" +
+                "  func void helper() {\n" +
+                "    return;\n" +
+                "  }\n" +
+                "  func void helper() {\n" +
+                "    return;\n" +
                 "  }\n" +
                 "  func void main() {\n" +
-                "    do sum(true, 1);\n" +
                 "    return;\n" +
                 "  }\n" +
                 "}\n";
@@ -108,8 +110,7 @@ public class ParserErrorHandlingTest {
             new ParserEngine(tokenizer.getTokenList(), "tests\\Main.eden");
             fail("Expected CompilationException");
         } catch (CompilationException e) {
-            assertTrue(e.getMessage().contains("ERROR: [tests\\Main.eden:6]"));
-            assertTrue(e.getMessage().contains("Wrong argument type for Main.sum at position 1: expected int, got bool"));
+            assertTrue(e.getMessage().contains("Subroutine already defined: Main.helper"));
         }
     }
 
@@ -155,5 +156,37 @@ public class ParserErrorHandlingTest {
             assertTrue(e.getMessage().contains("ERROR: [tests\\Main.eden:3]"));
             assertTrue(e.getMessage().contains("Wrong return type: expected void, got int"));
         }
+    }
+
+    @Test
+    public void doesNotFailForArgumentTypeMismatchInBootstrapMode() {
+        String source =
+                "class Main {\n" +
+                "  func int sum(int a, int b) {\n" +
+                "    return a + b;\n" +
+                "  }\n" +
+                "  func void main() {\n" +
+                "    do sum(true, 1);\n" +
+                "    return;\n" +
+                "  }\n" +
+                "}\n";
+
+        Tokenizer tokenizer = new Tokenizer("tests\\Main.eden", source);
+        new ParserEngine(tokenizer.getTokenList(), "tests\\Main.eden");
+    }
+
+    @Test
+    public void doesNotFailForAssignmentTypeMismatchInBootstrapMode() {
+        String source =
+                "class Main {\n" +
+                "  func void main() {\n" +
+                "    var int x;\n" +
+                "    let x = true;\n" +
+                "    return;\n" +
+                "  }\n" +
+                "}\n";
+
+        Tokenizer tokenizer = new Tokenizer("tests\\Main.eden", source);
+        new ParserEngine(tokenizer.getTokenList(), "tests\\Main.eden");
     }
 }
