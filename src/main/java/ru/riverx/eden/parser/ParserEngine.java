@@ -6,6 +6,8 @@ import ru.riverx.eden.parser.high.SymbolKind;
 import ru.riverx.eden.parser.high.SymbolTable;
 import ru.riverx.eden.parser.high.Variable;
 import ru.riverx.eden.parser.middle.*;
+import ru.riverx.eden.semantic.SemanticAnalyzer;
+import ru.riverx.eden.semantic.SignatureTable;
 import ru.riverx.eden.tokenizer.Token;
 import ru.riverx.eden.tokenizer.Tokenizer;
 
@@ -44,8 +46,7 @@ public class ParserEngine {
     private final List<Token> tokens;
     private final List<String> externWinCallList = new ArrayList<>();
     private final List<String> usedClasses = new ArrayList<>();
-    private final Map<String, SubroutineSignature> subroutineSignatures = new LinkedHashMap<>();
-    private final List<PendingCall> pendingCalls = new ArrayList<>();
+    private final SignatureTable signatureTable = new SignatureTable();
     private String className;
     private String mainFuncName;
     private int index;
@@ -54,9 +55,9 @@ public class ParserEngine {
     private final long compilationTime;
     private final SymbolTable symbolTable;
     private final VMWriter writer;
+    private final SemanticAnalyzer semanticAnalyzer;
     private int uniqueNumber = 0;
     private final Map<String, Integer> staticCountByClass = new LinkedHashMap<>();
-    private String currentSubroutineReturnType = null;
 
     public ParserEngine(List<Token> tokens, String filename) {
         this.tokens = tokens;
@@ -68,10 +69,11 @@ public class ParserEngine {
         this.currentToken = tokens.get(index);
         this.symbolTable = new SymbolTable();
         this.writer = new VMWriter();
+        this.semanticAnalyzer = new SemanticAnalyzer(signatureTable, this::error);
         long start = System.currentTimeMillis();
         parseProgram();
         this.compilationTime = System.currentTimeMillis() - start;
-        validatePendingCalls();
+        semanticAnalyzer.validatePendingCalls();
         validateMain();
     }
 
@@ -373,14 +375,15 @@ public class ParserEngine {
     private void parseSubroutineDec() {
         while (expectTokenValue(false, "constructor", "func", "method")) {
             int subIndex = parseSubroutineKind();
-            if (subIndex == 2) { symbolTable.defineSubroutine("this", className, "arg"); }
+            boolean isSubroutineMethod = subIndex == 2;
+            if (isSubroutineMethod) { symbolTable.defineSubroutine("this", className, "arg"); }
             String returnType = parseSubroutineType(true);
             String subName = parseIdentifier();
             String fullName = className + "." + subName;
             expectTokenValue("("); acceptToken();
             ParameterListInfo parameterListInfo = parseParameterList();
             expectTokenValue(")"); acceptToken();
-            registerSubroutineSignature(fullName, returnType, parameterListInfo.paramTypes, subIndex == 2);
+            semanticAnalyzer.registerSubroutineSignature(fullName, returnType, parameterListInfo.paramTypes, isSubroutineMethod, currentToken);
             parseSubroutineBody(subIndex, subName);
             symbolTable.resetKindCountSubroutine();
         }
@@ -415,7 +418,7 @@ public class ParserEngine {
     private ParameterListInfo parseParameterList() {
         boolean isEmpty = expectTokenValue(false, ")");
         if (isEmpty) {
-            return new ParameterListInfo(new ArrayList<String>());
+            return new ParameterListInfo(new ArrayList<>());
         }
         List<String> paramTypes = new ArrayList<>();
         String paramType = parseSubroutineType(false);
@@ -441,14 +444,13 @@ public class ParserEngine {
         parseVarDec();
         // subIndex -> [ 0 - constructor, 1 - function, 2 - method ]
         writeSubroutineDeclaration(subIndex, subName);
-        SubroutineSignature signature = subroutineSignatures.get(className + "." + subName);
-        currentSubroutineReturnType = signature == null ? TYPE_UNKNOWN : signature.returnType;
+        semanticAnalyzer.enterSubroutine(className + "." + subName);
         wasReturn = false;
         parseStatements(); // Maybe should check for return type also
         if (!wasReturn) {
             throw error(currentToken, "Every method must return!");
         }
-        currentSubroutineReturnType = null;
+        semanticAnalyzer.exitSubroutine();
         expectTokenValue("}"); acceptToken();
     }
 
@@ -505,7 +507,7 @@ public class ParserEngine {
         }
         expectTokenValue("="); acceptToken();
         String expressionType = parseExpression();
-        validateAssignmentType(variable.getType(), expressionType, currentToken);
+        semanticAnalyzer.validateAssignmentType(variable.getType(), expressionType, currentToken);
         if (isArray) {
             writer.writePop(TEMP, 0);
             writer.writePop(POINTER, 1);
@@ -582,7 +584,7 @@ public class ParserEngine {
             writer.writePush(CONSTANT, 0);
             returnType = "void";
         }
-        validateReturnType(returnType, currentToken);
+        semanticAnalyzer.validateReturnType(returnType, currentToken);
         writer.writeReturn();
         expectTokenValue(";"); acceptToken();
     }
@@ -917,13 +919,9 @@ public class ParserEngine {
         nArgs += expressionListInfo.count;
         actualArgTypes.addAll(expressionListInfo.expressionTypes);
         expectTokenValue(")"); acceptToken();
-        pendingCalls.add(new PendingCall(callName, nArgs, actualArgTypes, callToken));
+        semanticAnalyzer.recordPendingCall(callName, nArgs, actualArgTypes, callToken);
         writer.writeCall(callName, nArgs);
-        SubroutineSignature knownSignature = subroutineSignatures.get(callName);
-        if (knownSignature != null) {
-            return knownSignature.returnType;
-        }
-        return TYPE_UNKNOWN;
+        return semanticAnalyzer.getKnownReturnType(callName);
     }
 
     private ExpressionListInfo parseExpressionList() {
@@ -1040,128 +1038,6 @@ public class ParserEngine {
             return;
         }
         writer.writePop(variable.getKind(), variable.getIndex());
-    }
-
-    private void registerSubroutineSignature(String fullName, String returnType, List<String> parameterTypes, boolean method) {
-        if (subroutineSignatures.containsKey(fullName)) {
-            throw error(currentToken, "Subroutine already defined: " + fullName);
-        }
-        subroutineSignatures.put(fullName, new SubroutineSignature(fullName, returnType, parameterTypes, method));
-    }
-
-    private void validatePendingCalls() {
-        for (PendingCall call : pendingCalls) {
-            SubroutineSignature signature = subroutineSignatures.get(call.callName);
-            if (signature == null) {
-                throw error(call.token, "Unknown function or method: " + call.callName);
-            }
-            int expectedArgCount = signature.method ? signature.getDeclaredArgCount() + 1 : signature.getDeclaredArgCount();
-            if (call.actualArgCount != expectedArgCount) {
-                throw error(call.token, String.format("Wrong argument count for %s: expected %d, got %d",
-                        call.callName, expectedArgCount, call.actualArgCount));
-            }
-            List<String> expectedTypes = signature.getExpectedArgumentTypes();
-            for (int i = 0; i < expectedTypes.size(); i++) {
-                String expectedType = expectedTypes.get(i);
-                String actualType = i < call.actualArgTypes.size() ? call.actualArgTypes.get(i) : TYPE_UNKNOWN;
-                if (!isAssignable(expectedType, actualType)) {
-                    throw error(call.token, String.format("Wrong argument type for %s at position %d: expected %s, got %s",
-                            call.callName, i + 1, expectedType, actualType));
-                }
-            }
-        }
-    }
-
-    private void validateAssignmentType(String expectedType, String actualType, Token token) {
-        if (!isAssignable(expectedType, actualType)) {
-            throw error(token, String.format("Type mismatch in assignment: expected %s, got %s", expectedType, actualType));
-        }
-    }
-
-    private boolean isAssignable(String expectedType, String actualType) {
-        if (actualType == null || TYPE_UNKNOWN.equals(actualType)) {
-            return true;
-        }
-        if (expectedType.equals(actualType)) {
-            return true;
-        }
-        if (("int".equals(expectedType) && "char".equals(actualType))
-                || ("char".equals(expectedType) && "int".equals(actualType))) {
-            return true;
-        }
-        if (TYPE_NULL.equals(actualType) && !isPrimitiveTypeName(expectedType)) {
-            return true;
-        }
-        return false;
-    }
-
-    private boolean isPrimitiveTypeName(String type) {
-        return "int".equals(type) || "char".equals(type) || "bool".equals(type) || "void".equals(type);
-    }
-
-    private void validateReturnType(String actualReturnType, Token token) {
-        if (currentSubroutineReturnType == null || TYPE_UNKNOWN.equals(currentSubroutineReturnType)) {
-            return;
-        }
-        if ("void".equals(currentSubroutineReturnType)) {
-            if (!"void".equals(actualReturnType)) {
-                throw error(token, String.format("Wrong return type: expected void, got %s", actualReturnType));
-            }
-            return;
-        }
-        if ("void".equals(actualReturnType)) {
-            throw error(token, String.format("Wrong return type: expected %s, got void", currentSubroutineReturnType));
-        }
-        if (!isAssignable(currentSubroutineReturnType, actualReturnType)) {
-            throw error(token, String.format("Wrong return type: expected %s, got %s",
-                    currentSubroutineReturnType, actualReturnType));
-        }
-    }
-
-    private static class SubroutineSignature {
-        private final String fullName;
-        private final String returnType;
-        private final List<String> parameterTypes;
-        private final boolean method;
-
-        private SubroutineSignature(String fullName, String returnType, List<String> parameterTypes, boolean method) {
-            this.fullName = fullName;
-            this.returnType = returnType;
-            this.parameterTypes = new ArrayList<>(parameterTypes);
-            this.method = method;
-        }
-
-        private int getDeclaredArgCount() {
-            return parameterTypes.size();
-        }
-
-        private List<String> getExpectedArgumentTypes() {
-            List<String> result = new ArrayList<>();
-            if (method) {
-                result.add(extractClassName(fullName));
-            }
-            result.addAll(parameterTypes);
-            return result;
-        }
-
-        private static String extractClassName(String fullName) {
-            int idx = fullName.indexOf('.');
-            return idx == -1 ? fullName : fullName.substring(0, idx);
-        }
-    }
-
-    private static class PendingCall {
-        private final String callName;
-        private final int actualArgCount;
-        private final List<String> actualArgTypes;
-        private final Token token;
-
-        private PendingCall(String callName, int actualArgCount, List<String> actualArgTypes, Token token) {
-            this.callName = callName;
-            this.actualArgCount = actualArgCount;
-            this.actualArgTypes = new ArrayList<>(actualArgTypes);
-            this.token = token;
-        }
     }
 
     private static class ParameterListInfo {
