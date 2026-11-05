@@ -1,4 +1,4 @@
-package ru.riverx.eden.old_implementation;
+package ru.riverx.eden.tools;
 
 import java.io.*;
 import java.nio.file.Files;
@@ -9,6 +9,7 @@ public class EdenTest {
     public static final String EXIT_CODE_SEPARATOR = ";\r\n";
     private static boolean isCaptureMode = false;
     private static boolean isFullTesting = false;
+
     public static void main(String[] args) throws IOException, InterruptedException {
         if (args.length == 0) { printHelp(); return; }
         String sourceName = parseArgs(args);
@@ -74,7 +75,7 @@ public class EdenTest {
     }
 
     private static void captureTest(String sourceName) throws IOException, InterruptedException {
-        String cmdInterpreter = String.format("java -jar Eden.jar -s %s", sourceName);
+        String cmdInterpreter = String.format("java -jar Eden.jar %s", sourceName);
         System.out.println("[INFO] Executing interpreter with: " + sourceName);
         System.out.println("[CMD] " + cmdInterpreter);
         String output = executeCommandAndReturnStringOutput(cmdInterpreter);
@@ -102,18 +103,11 @@ public class EdenTest {
     }
 
     private static int checkTest(String sourceName, String expectedOutput) throws IOException, InterruptedException {
-        String interpreterOutput = executeCommandAndReturnStringOutput("java -jar Eden.jar -s " + sourceName);
-        String compilerOutput = executeCommandAndReturnStringOutput("java -jar Eden.jar -c -s " + sourceName);
+        String compilerOutput = executeCommandAndReturnStringOutput("java -jar Eden.jar " + sourceName);
         if (Objects.equals(compilerOutput.split(EXIT_CODE_SEPARATOR)[0], "0")) {
             compilerOutput = executeCommandAndReturnStringOutput(sourceName.replaceAll("/", "\\\\").split("[.]")[0]+".exe");
         }
         int errorCode = 0;
-        if (!interpreterOutput.equals(expectedOutput)) {
-            System.err.println("[ERROR] Interpreter output is different from expected for: " + sourceName);
-            System.out.println("--Interpreter--");
-            System.out.println(interpreterOutput);
-            errorCode = 1;
-        }
         if (!compilerOutput.equals(expectedOutput)) {
             System.err.println("[ERROR] Compiler output is different from expected for: " + sourceName);
             System.out.println("--Compiler--");
