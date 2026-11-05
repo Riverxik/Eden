@@ -1,0 +1,14 @@
+.idea
+/target
+/nasm
+/archive
+examplesTmp/
+/src/main/antlr4/Eden.g4
+/tests/StaticField.eden_bk
+Eden.bk.txt
+*.asm
+*.obj
+*.exe
+*.jar
+# Temporary
+del/
