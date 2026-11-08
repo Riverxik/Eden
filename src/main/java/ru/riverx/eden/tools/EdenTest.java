@@ -74,11 +74,27 @@ public class EdenTest {
         return sourceName;
     }
 
+    private static int checkTest(String sourceName, String expectedOutput) throws IOException, InterruptedException {
+        String actualOutput = compileAndRun(sourceName);
+
+        if (!actualOutput.equals(expectedOutput)) {
+            System.err.println("[ERROR] Compiler output is different from expected for: " + sourceName);
+            System.out.println("--Compiler--");
+            System.out.println(actualOutput);
+            System.out.println("--Expected--");
+            System.out.println(expectedOutput);
+            return 1;
+        }
+        System.out.println("[INFO] Test successfully passed: " + sourceName);
+        return 0;
+    }
+
     private static void captureTest(String sourceName) throws IOException, InterruptedException {
-        String cmdInterpreter = String.format("java -jar Eden.jar %s", sourceName);
-        System.out.println("[INFO] Executing interpreter with: " + sourceName);
-        System.out.println("[CMD] " + cmdInterpreter);
-        String output = executeCommandAndReturnStringOutput(cmdInterpreter);
+        String cmdCompile = String.format("java -jar Eden.jar %s", sourceName);
+        System.out.println("[INFO] Executing compiler with: " + sourceName);
+        System.out.println("[CMD] " + cmdCompile);
+        String output = compileAndRun(sourceName);
+
         File outputFile = new File(sourceName + ".output");
         FileWriter fw = new FileWriter(outputFile);
         fw.write(output);
@@ -102,25 +118,20 @@ public class EdenTest {
         return sb.toString();
     }
 
-    private static int checkTest(String sourceName, String expectedOutput) throws IOException, InterruptedException {
+    /**
+     * Compiles and returns result:
+     * - When compiler returns non zero code -> compiler_code;compiler_output
+     * - When compiler returns zero code, runs exe -> program_code;program_output
+     *
+     * @param sourceName name of the Eden source code file
+     * @return {@link String} with result.
+     */
+    private static String compileAndRun(String sourceName) throws IOException, InterruptedException {
         String compilerOutput = executeCommandAndReturnStringOutput("java -jar Eden.jar " + sourceName);
-        if (Objects.equals(compilerOutput.split(EXIT_CODE_SEPARATOR)[0], "0")) {
-            compilerOutput = executeCommandAndReturnStringOutput(sourceName.replaceAll("/", "\\\\").split("[.]")[0]+".exe");
+        if (compilerOutput.startsWith("0" + EXIT_CODE_SEPARATOR)) {
+            compilerOutput = executeCommandAndReturnStringOutput(sourceName.substring(0, sourceName.lastIndexOf('.')).replaceAll("/", "\\\\")+".exe");
         }
-        int errorCode = 0;
-        if (!compilerOutput.equals(expectedOutput)) {
-            System.err.println("[ERROR] Compiler output is different from expected for: " + sourceName);
-            System.out.println("--Compiler--");
-            System.out.println(compilerOutput);
-            errorCode = 1;
-        }
-        if (errorCode != 0) {
-            System.out.println("--Expected--");
-            System.out.println(expectedOutput);
-            return 1;
-        }
-        System.out.println("[INFO] Test successfully passed: " + sourceName);
-        return 0;
+        return compilerOutput;
     }
 
     private static String executeCommandAndReturnStringOutput(String execCmd) throws IOException, InterruptedException {
@@ -147,4 +158,5 @@ public class EdenTest {
         }
         return sb.toString();
     }
+
 }
