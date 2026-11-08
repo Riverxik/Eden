@@ -6,7 +6,7 @@ import java.nio.file.Paths;
 import java.util.Objects;
 
 public class EdenTest {
-    public static final String EXIT_CODE_SEPARATOR = ";\r\n";
+    public static final String EXIT_CODE_SEPARATOR = ";\n";
     private static boolean isCaptureMode = false;
     private static boolean isFullTesting = false;
 
@@ -128,24 +128,22 @@ public class EdenTest {
         execCmd = "cmd.exe /c " + execCmd;
         pBuilder.directory(new File(System.getProperty("user.dir")));
         pBuilder.command(execCmd.split(" "));
-        //Process process = Runtime.getRuntime().exec("cmd.exe /c " + execCmd);
+        pBuilder.redirectErrorStream(true);
+
         Process process = pBuilder.start();
+        InputStream inputStream = process.getInputStream();
+        String result = readInputStream(inputStream);
+        inputStream.close();
+
         int exitCode = process.waitFor();
-        if (exitCode != 0) {
-            System.err.println("Error while execute command: " + execCmd);
-            InputStream errStream = process.getErrorStream();
-            while (errStream.available() > 0) {
-                System.err.print(readInputStream(errStream));
-            }
-            errStream.close();
-        }
-        return exitCode + EXIT_CODE_SEPARATOR + readInputStream(process.getInputStream());
+        return exitCode + EXIT_CODE_SEPARATOR + result;
     }
 
     private static String readInputStream(InputStream inputStream) throws IOException {
         StringBuilder sb = new StringBuilder();
-        while (inputStream.available() > 0) {
-            sb.append((char)(inputStream.read()));
+        int currByte;
+        while ((currByte = inputStream.read()) != -1) {
+            sb.append((char)currByte);
         }
         return sb.toString();
     }
