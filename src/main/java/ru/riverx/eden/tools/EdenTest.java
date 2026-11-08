@@ -9,6 +9,7 @@ public class EdenTest {
     public static final String EXIT_CODE_SEPARATOR = ";\n";
     private static boolean isCaptureMode = false;
     private static boolean isFullTesting = false;
+    private static String compilerCmd = "java -jar Eden.jar";
 
     public static void main(String[] args) throws IOException, InterruptedException {
         if (args.length == 0) { printHelp(); return; }
@@ -77,14 +78,24 @@ public class EdenTest {
             if (args[i].equalsIgnoreCase("-s")) {
                 if (i+1 < args.length) {
                     sourceName = args[i+1];
+                    i++;
                 } else {
                     System.out.println("You must provide path to the source test file");
                     System.exit(1);
                 }
+            } else if (args[i].equalsIgnoreCase("-e")) {
+                if (i+1 < args.length) {
+                    compilerCmd = args[i+1];
+                    i++;
+                } else {
+                    System.out.println("You must provide path to the compiler");
+                    System.exit(1);
+                }
+            } else if (args[i].equalsIgnoreCase("-c")) {
+                isCaptureMode = true; 
+            } else if (args[i].equalsIgnoreCase("-f")) {
+                isFullTesting = true;
             }
-            if (args[i].equalsIgnoreCase("-c")) { isCaptureMode = true; }
-//            if (args[i].equals("-r")) { isRebuild = true; }
-            if (args[i].equals("-f")) { isFullTesting = true; }
             i++;
         }
         if (!Files.exists(Paths.get(sourceName))) {
@@ -110,9 +121,6 @@ public class EdenTest {
     }
 
     private static void captureTest(String sourceName) throws IOException, InterruptedException {
-        String cmdCompile = String.format("java -jar Eden.jar %s", sourceName);
-        System.out.println("[INFO] Executing compiler with: " + sourceName);
-        System.out.println("[CMD] " + cmdCompile);
         String output = compileAndRun(sourceName);
 
         File outputFile = new File(sourceName + ".output");
@@ -144,7 +152,10 @@ public class EdenTest {
      * @return {@link String} with result.
      */
     private static String compileAndRun(String sourceName) throws IOException, InterruptedException {
-        String compilerOutput = executeCommandAndReturnStringOutput("java -jar Eden.jar " + sourceName);
+        System.out.println("[INFO] Executing compiler with: " + sourceName);
+        String command = compilerCmd + " " + sourceName;
+        System.out.println("[CMD] " + command);
+        String compilerOutput = executeCommandAndReturnStringOutput(command);
         if (compilerOutput.startsWith("0" + EXIT_CODE_SEPARATOR)) {
             compilerOutput = executeCommandAndReturnStringOutput(sourceName.substring(0, sourceName.lastIndexOf('.')).replaceAll("/", "\\\\")+".exe");
         }
