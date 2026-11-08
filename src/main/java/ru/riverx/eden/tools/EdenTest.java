@@ -9,6 +9,7 @@ public class EdenTest {
     public static final String EXIT_CODE_SEPARATOR = ";\n";
     private static boolean isCaptureMode = false;
     private static boolean isFullTesting = false;
+    private static boolean isDebugMode = false;
     private static String compilerCmd = "java -jar Eden.jar";
 
     public static void main(String[] args) throws IOException, InterruptedException {
@@ -69,6 +70,7 @@ public class EdenTest {
         System.out.println("Options:");
         System.out.println("  -s <file>      test source file to check or capture");
         System.out.println("  -c             capture mode: compile, run and save output as <file>.output");
+        System.out.println("  -debug         keep generated .asm/.obj/.exe files");
         System.out.println("  -f             run all tests in the `tests` folder");
         System.out.println("  -e <command>   command used to invoke the compiler");
         System.out.println("                 (default: \"" + compilerCmd + "\")");
@@ -104,6 +106,8 @@ public class EdenTest {
                 isCaptureMode = true; 
             } else if (args[i].equalsIgnoreCase("-f")) {
                 isFullTesting = true;
+            } else if (args[i].equalsIgnoreCase("-debug")) {
+                isDebugMode = true;
             }
             i++;
         }
@@ -164,11 +168,27 @@ public class EdenTest {
         System.out.println("[INFO] Executing compiler with: " + sourceName);
         String command = compilerCmd + " " + sourceName;
         System.out.println("[CMD] " + command);
-        String compilerOutput = executeCommandAndReturnStringOutput(command);
-        if (compilerOutput.startsWith("0" + EXIT_CODE_SEPARATOR)) {
-            compilerOutput = executeCommandAndReturnStringOutput(sourceName.substring(0, sourceName.lastIndexOf('.')).replaceAll("/", "\\\\")+".exe");
+        String baseFilePath = sourceName.substring(0, sourceName.lastIndexOf('.')).replaceAll("/", "\\\\");
+        try {
+            String compilerOutput = executeCommandAndReturnStringOutput(command);
+            if (compilerOutput.startsWith("0" + EXIT_CODE_SEPARATOR)) {
+                compilerOutput = executeCommandAndReturnStringOutput(baseFilePath + ".exe");
+            }
+
+            return compilerOutput;
+        } finally {
+            if (!isDebugMode) {
+                System.out.println("[INFO] Clean up: " + sourceName);
+                File asm = new File(baseFilePath + ".asm");
+                File obj = new File(baseFilePath + ".obj");
+                File exe = new File(baseFilePath + ".exe");
+                asm.delete();
+                obj.delete();
+                exe.delete();
+            } else {
+                System.out.println("[INFO] Debug: keeping files " + sourceName);
+            }
         }
-        return compilerOutput;
     }
 
     private static String executeCommandAndReturnStringOutput(String execCmd) throws IOException, InterruptedException {
