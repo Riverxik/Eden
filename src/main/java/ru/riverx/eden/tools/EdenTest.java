@@ -88,7 +88,7 @@ public class EdenTest {
         while (i < args.length) {
             if (args[i].equalsIgnoreCase("-s")) {
                 if (i+1 < args.length) {
-                    sourceName = args[i+1];
+                    sourceName = args[i+1].replaceAll("/", "\\\\");
                     i++;
                 } else {
                     System.out.println("You must provide path to the source test file");
@@ -168,7 +168,7 @@ public class EdenTest {
         System.out.println("[INFO] Executing compiler with: " + sourceName);
         String command = compilerCmd + " " + sourceName;
         System.out.println("[CMD] " + command);
-        String baseFilePath = sourceName.substring(0, sourceName.lastIndexOf('.')).replaceAll("/", "\\\\");
+        String baseFilePath = sourceName.substring(0, sourceName.lastIndexOf('.'));
         try {
             String compilerOutput = executeCommandAndReturnStringOutput(command);
             if (compilerOutput.startsWith("0" + EXIT_CODE_SEPARATOR)) {
