@@ -14,24 +14,28 @@ public class EdenTest {
     public static void main(String[] args) throws IOException, InterruptedException {
         if (args.length == 0) { printHelp(); return; }
         String sourceName = parseArgs(args);
+        int exitCode = 0;
         if (isCaptureMode) {
-            runCaptureMode(sourceName);
+            exitCode = runCaptureMode(sourceName);
         } else if (isFullTesting) {
-            runFullTestingMode();
+            exitCode = runFullTestingMode();
         } else {
-            checkTestAndReturnErrorCount(sourceName);
+            exitCode = checkTestAndReturnErrorCount(sourceName) == 0 ? 0 : 1;
         }
+        System.exit(exitCode);
     }
 
-    private static void runCaptureMode(String sourceName) throws InterruptedException {
+    private static int runCaptureMode(String sourceName) throws InterruptedException {
         try {
             captureTest(sourceName);
+            return 0;
         } catch (IOException ex) {
             System.err.println(ex.getMessage());
+            return 1;
         }
     }
 
-    private static void runFullTestingMode() throws InterruptedException {
+    private static int runFullTestingMode() throws InterruptedException {
         File folder = new File("tests");
         int errorCount = 0;
         for (File file : Objects.requireNonNull(folder.listFiles())) {
@@ -42,8 +46,10 @@ public class EdenTest {
         }
         if (errorCount == 0) {
             System.out.println("[INFO] All tests successfully passed :>");
+            return 0;
         } else {
             System.out.println("[WARN] Some tests failed: " + errorCount);
+            return 1;
         }
     }
 
