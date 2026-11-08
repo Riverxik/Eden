@@ -14,25 +14,45 @@ public class EdenTest {
         if (args.length == 0) { printHelp(); return; }
         String sourceName = parseArgs(args);
         if (isCaptureMode) {
-            captureTest(sourceName);
+            runCaptureMode(sourceName);
         } else if (isFullTesting) {
-            File folder = new File("tests");
-            int errorCount = 0;
-            for (File file : Objects.requireNonNull(folder.listFiles())) {
-                String filePath = file.getPath();
-                if (filePath.endsWith(".eden")) {
-                    String expectedOutput = readTestOutput(file.getPath() + ".output");
-                    errorCount += checkTest(file.getPath(), expectedOutput);
-                }
-            }
-            if (errorCount == 0) {
-                System.out.println("[INFO] All tests successfully passed :>");
-            } else {
-                System.out.println("[WARN] Some tests failed: " + errorCount);
-            }
+            runFullTestingMode();
         } else {
-            String expectedOutput = readTestOutput(sourceName + ".output");
-            checkTest(sourceName, expectedOutput);
+            checkTestAndReturnErrorCount(sourceName);
+        }
+    }
+
+    private static void runCaptureMode(String sourceName) throws InterruptedException {
+        try {
+            captureTest(sourceName);
+        } catch (IOException ex) {
+            System.err.println(ex.getMessage());
+        }
+    }
+
+    private static void runFullTestingMode() throws InterruptedException {
+        File folder = new File("tests");
+        int errorCount = 0;
+        for (File file : Objects.requireNonNull(folder.listFiles())) {
+            String filePath = file.getPath();
+            if (filePath.endsWith(".eden")) {
+                errorCount += checkTestAndReturnErrorCount(file.getPath());
+            }
+        }
+        if (errorCount == 0) {
+            System.out.println("[INFO] All tests successfully passed :>");
+        } else {
+            System.out.println("[WARN] Some tests failed: " + errorCount);
+        }
+    }
+
+    private static int checkTestAndReturnErrorCount(String sourceName) throws InterruptedException {
+        try {
+            String expectedOutput = readTestOutput(sourceName);
+            return checkTest(sourceName, expectedOutput);
+        } catch (IOException ex) {
+            System.err.println(ex.getMessage());
+            return 1;
         }
     }
 
@@ -105,17 +125,14 @@ public class EdenTest {
     }
 
     private static String readTestOutput(String sourceName) throws IOException {
-        File testFile = new File(sourceName);
+        File testFile = new File(sourceName + ".output");
         if (!testFile.exists()) {
-            System.err.println("[ERROR] Can't read supposed test output, cause it doesn't exist: " + sourceName);
-            System.err.println("Please run test -c -s " + sourceName);
+            throw new FileNotFoundException("[ERROR] Can't read supposed test output, cause it doesn't exist: " + sourceName + "\nPlease run test -c -s " + sourceName);
         }
-        FileReader fr = new FileReader(testFile);
-        StringBuilder sb = new StringBuilder();
-        while (fr.ready()) {
-            sb.append(((char)fr.read()));
+
+        try (FileInputStream fis = new FileInputStream(testFile)) {
+            return readInputStream(fis);
         }
-        return sb.toString();
     }
 
     /**
