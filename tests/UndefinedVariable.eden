@@ -1,0 +1,6 @@
+class UndefinedVariable {
+	func void main() {
+		let c = 3;
+		return;
+	}
+}
