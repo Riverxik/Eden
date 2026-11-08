@@ -58,17 +58,20 @@ public class EdenTest {
     }
 
     private static void printHelp() {
-        System.out.println("Usage: test [PARAMS] [inputFile]");
-        System.out.println("Params:");
-        System.out.println("\t-s <testFile>\t\t- check particular test file");
-        System.out.println("\t-c -s <testFile>\t- capture output for particular test file");
-        System.out.println("\t-r\t\t\t\t\t- rebuild Eden compiler before capture output");
-        System.out.println("\t-f\t\t\t\t\t- test all test files in the `tests` folder");
+        System.out.println("Usage: EdenTest [options]");
+        System.out.println();
+        System.out.println("Options:");
+        System.out.println("  -s <file>      test source file to check or capture");
+        System.out.println("  -c             capture mode: compile, run and save output as <file>.output");
+        System.out.println("  -f             run all tests in the `tests` folder");
+        System.out.println("  -e <command>   command used to invoke the compiler");
+        System.out.println("                 (default: \"" + compilerCmd + "\")");
+        System.out.println();
         System.out.println("Examples:");
-        System.out.println("> test -s tests/srcTestName.eden");
-        System.out.println("> test -c -s tests/srcTestName.eden -> will produce tests/srcTestName.eden.output");
-        System.out.println("> test -r -c -s tests/srcTestName.eden -> rebuild and produce tests/srcTestName.eden.output");
-        System.out.println("> test -f");
+        System.out.println("  EdenTest -s tests/HelloEden.eden");
+        System.out.println("  EdenTest -c -s tests/HelloEden.eden");
+        System.out.println("  EdenTest -f");
+        System.out.println("  EdenTest -e \"java -jar target/Eden-0.5.jar\" -f");
     }
 
     private static String parseArgs(String[] args) {
