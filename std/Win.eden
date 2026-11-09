@@ -36,25 +36,22 @@ class Win {
         return resultCode + 48; // 48 - '0';
     }
 
-    // ptr      00 00 00 00 -> dword
-    // int      00 00       -> word
-    // char     00          -> byte
     func int printInt(int dataNum) {
         var char data;
-        var int i, rem, dataSize;
+        var int i, rem, dataSize, maxDataSize, start;
         var bool isNeg;
         var int writtenBuff, stdOutCode, stdOutHandle, resultCode, tmp;
         let writtenBuff = alloc(1);
         let stdOutCode = -11;
         let stdOutHandle = win("GetStdHandle", stdOutCode);
-        let dataSize = 44;
-        let data = alloc(dataSize);
-        // -2147483648 -> 2147483647, 11 symbols max, 11 * 4 = 44
+        let dataSize = 0;
+        let maxDataSize = 12;
+        let data = alloc(maxDataSize);
 
-        let i = dataSize - 2;
+        let i = maxDataSize - 2;
         if (dataNum = 0) {
-            let data[0] = 48;
-            let dataSize = 4;
+            let data[maxDataSize-2] = 48;
+            let i = i - 1;
         } else {
             if (dataNum < 0) {
                 let dataNum = -dataNum;
@@ -64,15 +61,18 @@ class Win {
                 let rem = Math.getReminder(dataNum, 10);
                 let dataNum = dataNum / 10;
                 let data[i] = rem + 48;
-                let i = i - 4;
+                let i = i - 1;
             }
             if (isNeg) {
                 let data[i] = 45; // '-'
+                let i = i - 1;
             }
         }
-        let resultCode = win("WriteFile", stdOutHandle, data, dataSize, writtenBuff, 0);
-        let data[0] = 10;
-        let tmp = win("WriteFile", stdOutHandle, data, 1, writtenBuff, 0);
+
+        let data[maxDataSize-1] = 10;
+        let start = data + i + 1;
+        let dataSize = maxDataSize - i - 1;
+        let resultCode = win("WriteFile", stdOutHandle, start, dataSize, writtenBuff, 0);
         let tmp = free(writtenBuff);
         let tmp = free(data);
         return resultCode;
