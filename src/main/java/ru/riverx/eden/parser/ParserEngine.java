@@ -611,7 +611,7 @@ public class ParserEngine {
         String type = parseTerm();
         if (hasUnaryMinus) {
             writeOp('-', true);
-            return "int";
+            return starSlash("int");
         }
         return starSlash(type);
     }
