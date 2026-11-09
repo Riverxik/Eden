@@ -63,6 +63,9 @@
 |----------------------------------------
 [] EdenCompiler.java:65 - имя .asm берётся через split, поправить по аналогии с EdenTest
 [] Проверить WinCalls и StaticField в тестах - почему отключены (вероятно сломаны)
+[] КРИТИЧНО: доступ к памяти всегда dword, даже для char. OpPop/OpPush that (mov dword), eden_append_char (mov [eax], ebx). Запись char вылезает на 3 байта за буфер (порча кучи у строковых литералов), чтение char тянет 3 соседних байта (c[i] = 65 ломается). Нужен байтовый push/pop that для char (mov [ebx], al / movzx eax, byte [eax]), в append_char - mov [eax], bl. Шаг 4 в Win.printInt - обход этого бага
+[] win(...) разворачивает последние nArgs VM-команд (ParserEngine ~:851), считая что аргумент = 1 команда. -11, a + b, a[i] дают несколько команд -> код молча перемешивается. Пока: в win() только переменные и положительные константы. Правильно: генерировать аргументы в обратном порядке при парсинге
+[] Унарный минус обрабатывается в двух местах: ParserEngine.unary() возвращает "int", а ветка SYMBOL в parseTerm() (~:785) возвращает innerType. Вторая срабатывает только на двойном минусе (- -1). Свести к одному месту и одному типу результата
 |----------------------------------------
 // DANGEROUS!!! NEXT CODE DO NOT WORK LIKE THAT! There is no pointer to this object.
 // do test(); // Which one we need to choose? You can call like that only functions
