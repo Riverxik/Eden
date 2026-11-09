@@ -41,6 +41,9 @@ public class OpPop implements VM2Asm {
             case "that": {
                 sb.append("\tmov dword ebx, [eden_that]\n\tadd ebx, ").append(index*4).append("\n\tmov dword [ebx], eax");
             } break;
+            case "that8": {
+                sb.append("\tmov dword ebx, [eden_that]\n\tmov byte [ebx], al");
+            } break;
             default: throw new UnknownSegmentException("Unknown segment type: " + segment);
         }
 

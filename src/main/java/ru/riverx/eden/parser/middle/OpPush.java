@@ -36,6 +36,9 @@ public class OpPush implements VM2Asm {
             case "that": {
                 return res + "\n\tmov dword eax, [eden_that]\n\tadd eax, " + (index*4) + "\n\tpush dword [eax]";
             }
+            case "that8": {
+                return res + "\n\tmov dword eax, [eden_that]\n\tmovzx eax, byte [eax]\n\tpush eax";
+            }
             default: throw new UnknownSegmentException("Unknown segment type: " + segment);
         }
     }

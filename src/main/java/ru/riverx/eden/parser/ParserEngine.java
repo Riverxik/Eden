@@ -37,6 +37,7 @@ public class ParserEngine {
     public static final String ARGUMENT = "argument";
     public static final String TEMP = "temp";
     public static final String THAT = "that";
+    public static final String THAT_8 = "that8";
     private static final String TYPE_UNKNOWN = "unknown";
     private static final String TYPE_NULL = "null";
     private static final String TYPE_ARRAY = "Array";
@@ -183,7 +184,7 @@ public class ParserEngine {
         asmCode.add("\tpop eax");                   // ; base adr
         asmCode.add("\tpush eax");
         asmCode.add("\tadd eax, ecx");
-        asmCode.add("\tmov [eax], ebx");
+        asmCode.add("\tmov [eax], bl");
         asmCode.add("\tjmp [eden_r13]");
         // Eden inner Comparison EQ
         asmCode.add("eden_comp_eq:");
@@ -512,7 +513,11 @@ public class ParserEngine {
             writer.writePop(TEMP, 0);
             writer.writePop(POINTER, 1);
             writer.writePush(TEMP, 0);
-            writer.writePop(THAT, 0);
+            if (isByteArray(variable)) {
+                writer.writePop(THAT_8, 0);
+            } else {
+                writer.writePop(THAT, 0);
+            }
         } else {
             writeVariablePop(variable);
         }
@@ -758,17 +763,10 @@ public class ParserEngine {
                     }
                     expectTokenValue("]"); acceptToken();
                     writer.writeArithmetic(VMCommand.ADD);
-                    next = getNextToken();
-                    value = next.getValue();
-                    if (value.equals("=")) {
-                        acceptToken();
-                        parseExpression();
-                        writer.writePop(TEMP, 0);
-                        writer.writePop(POINTER, 1);
-                        writer.writePush(TEMP, 0);
-                        writer.writePop(THAT, 0);
+                    writer.writePop(POINTER, 1);
+                    if (isByteArray(variable)) {
+                        writer.writePush(THAT_8, 0);
                     } else {
-                        writer.writePop(POINTER, 1);
                         writer.writePush(THAT, 0);
                     }
                     return variable.getType();
@@ -954,6 +952,11 @@ public class ParserEngine {
             }
             acceptToken();
         } while (expectTokenValue(false, ","));
+    }
+
+    private boolean isByteArray(Variable variable) {
+        String type = variable.getType();
+        return "char".contentEquals(type) || TYPE_ARRAY.contentEquals(type);
     }
 
     private String expectAndGetStringConstant() {
