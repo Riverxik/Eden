@@ -1,14 +1,19 @@
+use "std\\Win.eden";
+
 class VariableDeclaration {
     func void main() {
-        int a, b = 8;
-        bool log = true;
-        ~ a; // 0
-        ~ b;
-        ~ log; // 1
-        a = b - 6;
-        ~ a; // a = 2
-        int c = a + b;
-        ~ c; // 10
-        // 08210
+        var int a, b;
+        var int c;
+        var bool log;
+        let b = 8;
+        let log = true;
+        do Win.printInt(a);     // 0
+        do Win.printInt(b);     // 8
+        do Win.printInt(log);   // -1 - printInt prints bool for now
+        let a = b - 6;
+        do Win.printInt(a);     // 2
+        let c = a + b;
+        do Win.printInt(c);     // 10
+        return;
     }
 }
