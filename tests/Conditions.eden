@@ -1,40 +1,47 @@
+use "std\\Win.eden";
+
 class Conditions {
     func void main() {
-        singleIf(7);
-        singleIf(3);
-        ifWithElse(7);
-        ifWithElse(3);
-        int i = 4;
-        while i < 7 {
-            ifWithNestedElse(i);
-            i = i + 1;
+        var int i;
+        do singleIf(7);
+        do singleIf(3);
+        do ifWithElse(7);
+        do ifWithElse(3);
+        let i = 4;
+        while (i < 7) {
+            do ifWithNestedElse(i);
+            let i = i + 1;
         }
+        return;
     }
 
     func void singleIf(int number) {
-        if number < 5 {
-            ~ "Number is less than 5\n";
+        if (number < 5) {
+            do Win.printDataLn("Number is less than 5", 21);
         }
+        return;
     }
 
     func void ifWithElse(int number) {
-        if number < 5 {
-            ~ "Number is less than 5\n";
+        if (number < 5) {
+            do Win.printDataLn("Number is less than 5", 21);
         } else {
-            ~ "Number is more than 5\n";
+            do Win.printDataLn("Number is more than 5", 21);
         }
+        return;
     }
 
     func void ifWithNestedElse(int number) {
-        ~ number;
-        if number < 5 {
-            ~ " Number is less than 5\n";
+        do Win.printInt(number);
+        if (number < 5) {
+            do Win.printDataLn("Number is less than 5", 21);
         } else {
-            if number > 5 {
-                ~ " Number is more than 5\n";
+            if (number > 5) {
+                do Win.printDataLn("Number is more than 5", 21);
             } else {
-                ~ " Number is 5\n";
+                do Win.printDataLn("Number is 5", 11);
             }
         }
+        return;
     }
 }
