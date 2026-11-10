@@ -1,24 +1,30 @@
+use "std\\Win.eden";
+
 class Fibonacci {
     func void main() {
-        int n = 8;
-        int i;
-        ~ "Factorial of "; ~ n; ~ ": "; ~ factorial(n); ~ "\n";
-        ~ "Fibonacci of "; ~ n; ~ ": ";
-        while i < n {
-            ~ fibonacci(i); ~ " ";
-            i = i + 1;
+        var int n, i;
+        let n = 8;
+        do Win.printData("Factorial of ", 13);
+        do Win.printInt(n);
+        do Win.printInt(factorial(n));
+        do Win.printData("Fibonacci of ", 13);
+        do Win.printInt(n);
+        while (i < n) {
+            do Win.printInt(fibonacci(i));
+            let i = i + 1;
         }
+        return;
     }
 
     func int factorial(int n) {
-        if n = 0 {
+        if (n = 0) {
             return 1;
         }
         return n * factorial(n - 1);
     }
 
     func int fibonacci(int n) {
-        if n = 0 | n = 1 {
+        if (n = 0 | n = 1) {
             return n;
         }
         return (fibonacci(n - 1) + fibonacci(n - 2));
