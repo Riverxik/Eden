@@ -1,16 +1,18 @@
+use "std\\Win.eden";
+
 class Functions {
     func void main() {
-        ~ sum(34, 35);
-        ~ "\n";
-        ~ sub(4, 2);
-        test(4);
-        ~ returnTrue();
-        ~ returnFalse();
+        do Win.printInt(sum(34, 35));
+        do Win.printInt(sub(4, 2));
+        do test(4);
+        do Win.printInt(returnTrue());
+        do Win.printInt(returnFalse());
+        return;
     }
 
     func int sum(int a, int b) {
-        int c;
-        c = 5;
+        var int c;
+        let c = 5;
         return a + b + sub(6, c);
     }
 
@@ -19,8 +21,8 @@ class Functions {
     }
 
     func void test(int a) {
-        int b;
-        b = a + 1;
+        var int b;
+        let b = a + 1;
         return;
     }
 
