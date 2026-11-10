@@ -1,24 +1,26 @@
+use "std\\Win.eden";
+
 class WhileLoop {
     func void main() {
-        int i;
-        // We may or may not use phantasies.
-        while i < 5 {
-            ~ "Print this 5 times\n";
-            i = i + 1;
+        var int i;
+        while (i < 5) {
+            do Win.printDataLn("Print this 5 times", 18);
+            let i = i + 1;
         }
-        while i > 2 {
-            ~ "Print this 3 times\n";
-            i = i - 1;
+        while (i > 2) {
+            do Win.printDataLn("Print this 3 times", 18);
+            let i = i - 1;
         }
-        // This phantasies required for check != condition.
-        while !(i = 0) {
-            ~ "Print this 2 times\n";
-            i = i - 1;
+        // Check for i != 0 looks like that
+        while (~(i = 0)) {
+            do Win.printDataLn("Print this 2 times", 18);
+            let i = i - 1;
         }
         while (i = 0) {
-            ~ "Print this ones\n";
-            i = i + 1;
+            do Win.printDataLn("Print this once", 15);
+            let i = i + 1;
         }
-        ~ "Done";
+        do Win.printData("Done", 4);
+        return;
     }
 }
