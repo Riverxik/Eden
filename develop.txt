@@ -1,6 +1,7 @@
 == СЕЙЧАС ==
-Остановились: Разбор упавших тестов. Готово: Empty, NoMainMethod, UndefinedVariable (новый), Numbers, CharAccess (новый). По пути: байтовый доступ для char/Array, переписан Win.printInt.
-Следующий шаг: Переписать оставшиеся тесты группы A на текущий синтаксис (Bitwise, Conditions, Fibonacci, Functions, VariableDeclaration, WhileLoop), затем Include* (дописать .eden в use), затем Array.
+Остановились: Разбор упавших тестов. Проходят 15 из 17. Группа A переписана на текущий синтаксис (Bitwise, Conditions, Fibonacci, Functions, VariableDeclaration, WhileLoop).
+Следующий шаг: Include (дописать .eden в use; пересмотреть .output - Functions, который он подключает, переписан), затем Array (нет .output).
+Запуск свежей сборки: -e "java -jar target\Eden.jar" (без java -jar теряется stderr компилятора и тесты на ошибки падают).
 
 == ПРАВИЛА ==
 - На каждый баг сначала пишем тест, потом исправление.
