@@ -6,7 +6,7 @@
 
     <groupId>ru.riverx</groupId>
     <artifactId>Eden</artifactId>
-    <version>0.5</version>
+    <version>0.6</version>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -24,6 +24,7 @@
     </dependencies>
 
     <build>
+        <finalName>eden</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -42,6 +43,7 @@
                     <archive>
                         <manifest>
                             <mainClass>ru.riverx.eden.EdenCompiler</mainClass>
+                            <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
                         </manifest>
                     </archive>
                 </configuration>

@@ -18,6 +18,12 @@ public class EdenCompiler {
         if (args.length < 1) {
             printHelpAndExit();
         }
+        if (args[0].equals("-v")) {
+            String version = EdenCompiler.class.getPackage().getImplementationVersion();
+            if (version == null) version = "dev";
+            System.out.println("Eden version: " + version);
+            System.exit(0);
+        }
 
         String filename = args[0];
         if (!filename.endsWith(".eden")) {
@@ -30,6 +36,7 @@ public class EdenCompiler {
     private static void printHelpAndExit() {
         System.out.println("Please provide the valid .eden file to compile");
         System.out.println("Example: eden main.eden");
+        System.out.println("eden -v        - print version");
         System.exit(-1);
     }
 
