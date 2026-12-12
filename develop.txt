@@ -1,33 +1,7 @@
 == СЕЙЧАС ==
-Остановились (2026-12-13): весь набор зелёный (23/23). String: fromInt, equals, concat. Дальше indexOf.
-Сделано 2026-12-12:
-  - use: include-once (повтор/цикл/сам себя - пропуск), первый main = точка входа; тесты IncludeA/B/Self (A=1, B=2, Self=0).
-  - Array.eden -> IntArray.eden: проверка dword-доступа через int-указатель (70007/70000, a[0], a[1]).
-  - Решён формат строк (см. раздел 3).
-  - Stack: field int, alloc(maxSize * 4), индекс stackArray[top] без *4, return 0 в pop/peek. Тест StackTest.
-  - Win: writtenBuff = alloc(4) (WriteFile пишет DWORD). Без теста - переполнение маскировал HeapAlloc.
-  - Ветка: эксперимент ai_gen закрыт (агент пишет за меня - противоречит идее), влит в new_gen, работа в new_gen.
-  - Строки шаги 1-3: String.eden, Win.print/println, литерал = объект String в .data (подробно - раздел 3).
-    Тесты переведены на print/println (Conditions, WhileLoop, Fibonacci, HelloEden, StringTest, CharAccess).
-    Удалён eden_append_char (больше не нужен).
-  - String.fromInt(int) (алгоритм перенесён из printInt; \0 в конце, chars указывает в середину буфера). Тест IntToStr.
-    -2147483648 - особый случай (возвращается литерал), т.к. -MIN переполняется. Win.printInt = println(String.fromInt(n)).
-  - String.equals (тест StrEquals; там же показано, что a = b сравнивает указатели) и String.concat (тест StrConcat,
-    помощник innerCopyTo(dst, offset, String) - пригодится для StringBuffer). concat в цикле = квадратичное копирование + утечка.
-Как устроена индексация (ParserEngine.isByteArray ~:957 и масштаб ~:760) - зависит от типа переменной-указателя:
-  - Array/char: байт, индекс в байтах.
-  - int: dword, индекс в ЭЛЕМЕНТАХ - компилятор сам умножает на 4. a[i] = i-й инт. Руками *4 НЕ писать (будет *16).
-  - остальные (bool, классы): dword, но БЕЗ масштаба - индекс в байтах (см. "Баги / ограничения").
-  Выход за буфер в куче проявляется не сразу: тест может проходить случайно. Подозрительное - гонять exe в цикле.
+Остановились (2026-12-13): v0.8, весь набор зелёный (27/27), всё закоммичено.
 Следующие шаги:
-  1. Строки дальше (раздел 3): indexOf.
-Отложено (для тестов не нужно - EdenTest сравнивает только код возврата и вывод программы):
-  - -q (quiet): разбор аргументов в EdenCompiler.main циклом (флаги с '-', остальное - имя файла; сейчас args[0] = имя),
-    заглушить printTranslateInfo (ParserEngine), [INFO] Compiling и [CMD] (compileAsmFile/run). В справке -q уже есть.
-  - EdenTest.java:169 - передавать компилятору -q.
-  - Время трансляции всегда 0: compilationTime присваивается после parseProgram(), а печатается внутри parseClass(). Печатать один итог после parseProgram().
-Запуск свежей сборки: -e "java -jar target\Eden.jar" (без java -jar теряется stderr компилятора и тесты на ошибки падают).
-Весь набор: -f tests
+  1. Выбрать: файлы через win-call (раздел 2, блокер) или коллекции (StringBuffer / динамический массив, раздел 3).
 
 == ПРАВИЛА ==
 - На каждый баг сначала пишем тест, потом исправление.
@@ -79,10 +53,15 @@
     - Литералы только ASCII: charAt(c) Java-строки = байт; кириллица (>255) сломается. Если понадобится - getBytes(UTF_8), длина в байтах.
 [x] intToStr: String.fromInt(int), тест IntToStr (2026-12-12)
 [x] equals, concat (2026-12-13)
-[] Строки дальше: поиск символа (indexOf)
+[x] indexOf(char) -> индекс первого вхождения или -1, тест StrIndexOf (2026-12-13). lastIndexOf - когда понадобится (имя файла).
+[] Escape-последовательности в СТРОКОВЫХ литералах: сейчас tokenizeStringConstant копирует как есть, "\n" = 2 байта ('\', 'n').
+   use "std\\Win.eden" работает только потому, что Windows прощает двойной \\ в пути. Таблицу можно взять общую с Tokenizer.escapeCode.
 [] Коллекции: динамический массив, строковый буфер, (хеш-таблица?)
 
 -- 4. Язык (то, что понадобится при написании компилятора) --
+[x] Символьные литералы (2026-12-13): 'a' -> токен INTEGER_CONSTANT с кодом (Tokenizer.tokenizeCharLiteral), парсер не менялся, тип int.
+    Escape: \n \t \0 \\ \'. Ошибки: empty / exactly one character / unclosed / unknown escape.
+    Тесты CharLiteral, EmptyCharLiteral, MultiCharLiteral.
 [+?] Статические переменные (static int) - доделать, тест StaticField
 [] Константы (final int)
 [] Логические константы
@@ -104,6 +83,11 @@
 [] Больше примеров использования языка
 
 == КАЧЕСТВО КОМПИЛЯТОРА (потом) ==
+[] -q (quiet): разбор аргументов в EdenCompiler.main циклом (флаги с '-', остальное - имя файла; сейчас args[0] = имя),
+   заглушить printTranslateInfo (ParserEngine), [INFO] Compiling и [CMD] (compileAsmFile/run). В справке -q уже есть.
+   EdenTest.java:169 - передавать компилятору -q. (Для тестов не нужно - EdenTest сравнивает только код возврата и вывод программы.)
+[] Время трансляции всегда 0: compilationTime присваивается после parseProgram(), а печатается внутри parseClass().
+   Печатать один итог после parseProgram().
 [] Лучший обработчик Undefined variable (класс, метод, место)
 [] Формат вывода ошибок и предупреждений
 [] Точность лексических ошибок (табуляция)
@@ -160,6 +144,20 @@ class Arr {
 
 == ЗАМЕТКИ ==
 
+Ветка: работа в new_gen (эксперимент ai_gen - "агент пишет за меня" - закрыт 2026-12-12 как противоречащий идее репозитория).
+
+Тесты (EdenTest):
+  java -cp target\classes ru.riverx.eden.tools.EdenTest -e "java -jar target\Eden.jar" -f tests       - весь набор
+  ... -s tests\X.eden    - один тест;   -c - захват .output;   -debug - не удалять .asm/.obj/.exe
+  Обязательно -e "java -jar target\Eden.jar": без java -jar теряется stderr компилятора и тесты на ошибки падают.
+  Перед захватом смотреть вывод побайтово (od -c): \0 и \r в консоли не видны.
+
+Индексация a[i] (ParserEngine.isByteArray ~:957 и масштаб ~:760) - зависит от типа переменной-указателя:
+  - Array/char: байт, индекс в байтах.
+  - int: dword, индекс в ЭЛЕМЕНТАХ - компилятор сам умножает на 4. a[i] = i-й инт. Руками *4 НЕ писать (будет *16).
+  - остальные (bool, классы): dword, но БЕЗ масштаба - индекс в байтах (см. "Баги / ограничения").
+  Выход за буфер в куче проявляется не сразу: тест может проходить случайно. Подозрительное - гонять exe в цикле.
+
 if goto - expr != 0 then jump
 
 /* IF ELSE
@@ -186,6 +184,22 @@ L2:
 https://github.com/tsoding/porth/commit/d650cbd19d3dfa872c8aefbcba7625bf5e2ddab9 - 110
 
 == CHANGELOG ==
+v.0.8
+- Строки: std/String.eden - обычный класс Eden (length + chars с \0 в конце)
+    - new(Array, int), length(), charAt(i), data()
+    - fromInt(int) - число в строку (-2147483648 - особый случай, т.к. смена знака переполняется)
+    - equals(String) - сравнение по содержимому (a = b по-прежнему сравнивает указатели)
+    - concat(String) - новая строка из двух (в цикле - квадратичное копирование и утечка, для этого будет StringBuffer)
+    - indexOf(char) - индекс первого вхождения или -1
+- Строковые литералы теперь статические объекты String в секции .data (раньше - alloc + посимвольная запись при каждом вычислении)
+    - Закрыта утечка литералов в циклах, у каждого литерала есть \0
+    - Удалён eden_append_char из рантайма
+- Win.print(String) / Win.println(String); Win.printInt переписан через String.fromInt
+- Символьные литералы: 'a', escape-последовательности \n \t \0 \\ \', ошибки для пустого, многосимвольного и незакрытого литерала
+- Тесты (весь набор зелёный, 27/27):
+    - Conditions, WhileLoop, Fibonacci, HelloEden, CharAccess переведены на print/println и String (ручные длины ушли)
+    - Добавлены StringTest, IntToStr, StrEquals, StrConcat, StrIndexOf, CharLiteral, EmptyCharLiteral, MultiCharLiteral
+
 v.0.7
 - use теперь подключает файл один раз (include-once): повторное подключение, цикл и подключение самого себя пропускаются, а не дают ошибку
     - Пути нормализуются для сравнения, в сообщениях об ошибках остаётся исходная строка из use
