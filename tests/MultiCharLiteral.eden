@@ -1,0 +1,7 @@
+class MultiCharLiteral {
+    func void main() {
+        var char a;
+        let a = 'ab'; // Error: "char literal must contain exactly one character"
+        return;
+    }
+}

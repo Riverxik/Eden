@@ -1,0 +1,2 @@
+1;
+ERROR: [tests\EmptyCharLiteral.eden:4]: empty char literal

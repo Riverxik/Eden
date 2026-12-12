@@ -1,0 +1,12 @@
+use "std\\Win.eden";
+
+class CharLiteral {
+    func void main() {
+        do Win.printInt('A');   // 65
+        do Win.printInt('\n');  // 10
+        do Win.printInt('\\');  // 92
+        do Win.printInt('\'');  // 39
+        do Win.printInt('\0');  // 0
+        return;
+    }
+}

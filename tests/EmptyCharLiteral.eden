@@ -1,0 +1,7 @@
+class EmptyCharLiteral {
+    func void main() {
+        var char a;
+        let a = ''; // Error: "empty char literal"
+        return;
+    }
+}

@@ -53,6 +53,7 @@ public class Tokenizer {
             else if (Character.isDigit(curr)) { tokenizedList.add(tokenizeDigit(curr)); }
             else if (Character.isLetter(curr) || curr == '_') { tokenizedList.add(tokenizeWord(curr)); }
             else if (curr == '"') { tokenizedList.add(tokenizeStringConstant()); }
+            else if (curr == '\'') { tokenizedList.add(tokenizeCharLiteral()); }
             else { tokenizedList.add(tokenizeSymbol(curr)); }
         }
 
@@ -139,6 +140,34 @@ public class Tokenizer {
         }
 
         return new Token(sb.toString(), Token.TokenType.STRING_CONSTANT, filename, line);
+    }
+
+    private Token tokenizeCharLiteral() {
+        if (!hasNextChar()) { throw error("unclosed char literal"); }
+        char c = getNextChar();
+        if (c == '\'') { throw error("empty char literal"); }
+
+        int code = c;
+        if (c == '\\') {
+            if (!hasNextChar()) { throw error("unclosed char literal"); }
+            code = escapeCode(getNextChar());
+        }
+
+        if (!hasNextChar()) { throw error("unclosed char literal"); }
+        if (getNextChar() != '\'') { throw error("char literal must contain exactly one character"); }
+
+        return new Token(String.valueOf(code), Token.TokenType.INTEGER_CONSTANT, filename, line);
+    }
+
+    private int escapeCode(char c) {
+        switch (c) {
+            case 'n': return 10;
+            case 't': return 9;
+            case '0': return 0;
+            case '\\': return 92;
+            case '\'': return 39;
+            default: throw error("unknown escape sequence: \\" + c);
+        }
     }
 
     private Token tokenizeSymbol(char curr) {

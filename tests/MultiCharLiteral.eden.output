@@ -1,0 +1,2 @@
+1;
+ERROR: [tests\MultiCharLiteral.eden:4]: char literal must contain exactly one character
