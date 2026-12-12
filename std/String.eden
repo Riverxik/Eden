@@ -22,6 +22,21 @@ class String {
         return chars;
     }
 
+    method bool equals(String other) {
+        var int i;
+        if (~(length = other.length())) {
+            return false;
+        }
+        let i = 0;
+        while (i < length) {
+            if (~(chars[i] = other.charAt(i))) {
+                return false;
+            }
+            let i = i + 1;
+        }
+        return true;
+    }
+
     func String fromInt(int dataNum) {
         var char buf;
         var int i, rem, len, start;

@@ -1,0 +1,22 @@
+use "std\\Win.eden";
+
+class StrEquals {
+    func void main() {
+        var String a, b;
+        let a = "Hello";
+        let b = "Hello";
+        do Win.printInt(a.equals(b));       // -1 means true
+        do Win.printInt(a = b);             // 0  means false, pointers are different
+        let a = String.fromInt(42);
+        do Win.printInt(a.equals("42"));    // -1 data is equal
+        let a = "Hel";
+        let b = "Hello";
+        do Win.printInt(a.equals(b));       // 0 length is different
+        let a = "Hellx";
+        let b = "Hello";
+        do Win.printInt(a.equals(b));       // 0 data is different
+        let a = "";
+        do Win.printInt(a.equals(""));      // -1
+        return;
+    }
+}
