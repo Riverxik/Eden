@@ -8,7 +8,7 @@ class Win {
     */
     func int printData(Array data, int sizeToWrite) {
         var int stdOutCode, stdOutHandle, writtenBuff, resultCode, tmp;
-        let writtenBuff = alloc(1); // Allocate buffer for result bytes written.
+        let writtenBuff = alloc(4); // Allocate buffer for result bytes written.
         let stdOutCode = -11;       // Constant for standard console write handler.
         // Get std handler.
         let stdOutHandle = win("GetStdHandle", stdOutCode);
@@ -21,7 +21,7 @@ class Win {
     func int printDataLn(Array data, int sizeToWrite) {
         var int stdOutCode, stdOutHandle, writtenBuff, resultCode, tmp;
         var char ln;
-        let writtenBuff = alloc(1); // Allocate buffer for result bytes written.
+        let writtenBuff = alloc(4); // Allocate buffer for result bytes written.
         let stdOutCode = -11;       // Constant for standard console write handler.
         // Get std handler.
         let stdOutHandle = win("GetStdHandle", stdOutCode);
@@ -41,7 +41,7 @@ class Win {
         var int i, rem, dataSize, maxDataSize, start;
         var bool isNeg;
         var int writtenBuff, stdOutCode, stdOutHandle, resultCode, tmp;
-        let writtenBuff = alloc(1);
+        let writtenBuff = alloc(4);
         let stdOutCode = -11;
         let stdOutHandle = win("GetStdHandle", stdOutCode);
         let dataSize = 0;
