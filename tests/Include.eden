@@ -1,8 +1,10 @@
-use "tests\\Functions";
+use "tests\\Functions.eden"; // use "std\\Win.eden" goes though Functions.eden
 
 class Include {
     func void main() {
-        int a = Functions.sum(34, 35); // a + b + 1
-        ~ a; // 70;
+        var int a;
+        let a = Functions.sum(34, 35); // a + b + 1
+        do Win.printInt(a); // 70;
+        return;
     }
 }

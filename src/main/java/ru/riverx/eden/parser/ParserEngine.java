@@ -71,6 +71,7 @@ public class ParserEngine {
         this.symbolTable = new SymbolTable();
         this.writer = new VMWriter();
         this.semanticAnalyzer = new SemanticAnalyzer(signatureTable, this::error);
+        usedClasses.add(Paths.get(filename).toAbsolutePath().normalize().toString());
         long start = System.currentTimeMillis();
         parseProgram();
         this.compilationTime = System.currentTimeMillis() - start;
@@ -92,6 +93,7 @@ public class ParserEngine {
                 String funcName = ((OpFunctionInfo)op).getFuncName();
                 if (funcName.endsWith(".main")) {
                     mainFuncName = funcName;
+                    break; // Expect that entry point will be in the first class.
                 }
             }
         }
@@ -275,27 +277,25 @@ public class ParserEngine {
         }
         expectTokenValue("use"); acceptToken();
         String libNameWithPath = expectAndGetStringConstant();
-        if (libNameWithPath.isEmpty()) {
-            throw error(currentToken, "Filename for include is empty: " + libNameWithPath);
+        if (libNameWithPath.trim().isEmpty()) {
+            throw error(currentToken, "Filename for include is empty");
         }
 
-        if (usedClasses.contains(libNameWithPath)) {
-            throw error(currentToken, "Class already included: " + libNameWithPath);
-        } else {
-            usedClasses.add(libNameWithPath);
-
-            Path sourcePath = Paths.get(libNameWithPath);
-            if (!Files.exists(sourcePath)) {
-                throw error(currentToken, "File does not exists: " + sourcePath);
+        Path libNameWithPathNormalize = Paths.get(libNameWithPath).toAbsolutePath().normalize();
+        if (!usedClasses.contains(libNameWithPathNormalize.toString())) {
+            if (!Files.exists(libNameWithPathNormalize)) {
+                throw error(currentToken, "File does not exists: " + libNameWithPath);
             }
 
+            usedClasses.add(libNameWithPathNormalize.toString());
+
             try {
-                String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
+                String source = new String(Files.readAllBytes(libNameWithPathNormalize), StandardCharsets.UTF_8);
                 Tokenizer tokenizer = new Tokenizer(libNameWithPath, source);
                 List<Token> libTokens = tokenizer.getTokenList();
                 tokens.addAll(libTokens);
             } catch (IOException e) {
-                throw error(currentToken, "Unable to import file: " + sourcePath + ", cause: " + e.getMessage());
+                throw error(currentToken, "Unable to import file: " + libNameWithPath + ", cause: " + e.getMessage());
             }
         }
         expectTokenValue(";"); acceptToken();

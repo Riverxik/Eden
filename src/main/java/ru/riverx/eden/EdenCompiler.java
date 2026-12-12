@@ -36,7 +36,8 @@ public class EdenCompiler {
     private static void printHelpAndExit() {
         System.out.println("Please provide the valid .eden file to compile");
         System.out.println("Example: eden main.eden");
-        System.out.println("eden -v        - print version");
+        System.out.println("eden -v            - print version");
+        System.out.println("eden -q main.eden  - compile quiet");
         System.exit(-1);
     }
 
