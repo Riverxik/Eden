@@ -1,0 +1,13 @@
+use "std\\Win.eden";
+
+class IntArray {
+    func void main() {
+        var int a;
+        let a = alloc(8);
+        let a[0*4] = 70007;
+        let a[1*4] = a[0*4] - 7;
+        do Win.printInt(a[0*4]); // 70007
+        do Win.printInt(a[1*4]); // 70000
+        return;
+    }
+}
