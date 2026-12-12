@@ -1,11 +1,16 @@
 use "std\\Math.eden";
+use "std\\String.eden";
 
 class Win {
-    /**
-        Params:
-        data - Array to print
-        sizeToWrite - How many bytes write to handler.
-    */
+
+    func int print(String s) {
+        return printData(s.data(), s.length());
+    }
+
+    func int println(String s) {
+        return printDataLn(s.data(), s.length());
+    }
+
     func int printData(Array data, int sizeToWrite) {
         var int stdOutCode, stdOutHandle, writtenBuff, resultCode, tmp;
         let writtenBuff = alloc(4); // Allocate buffer for result bytes written.

@@ -8,6 +8,8 @@ class StringTest {
 		do Win.printDataLn(s.data(), s.length());	// Hello
 		do Win.printInt(s.length());				// 5
 		do Win.printInt(s.charAt(1)); 				// 101
+		do Win.print(String.new("Hello ", 6));
+		do Win.println(String.new("Eden!", 5));		// Hello Eden!
 		return;
 	}
 }
