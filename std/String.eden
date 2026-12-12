@@ -1,0 +1,22 @@
+class String {
+	field int length;
+	field Array chars;
+
+	constructor String new(Array charsBuf, int len) {
+		let chars = charsBuf;		// buffer belongs to current string
+		let length = len;
+		return this;
+	}
+
+	method int length() {
+		return length;
+	}
+
+	method char charAt(int i) {
+		return chars[i];
+	}
+
+	method Array data() {
+		return chars;
+	}
+}
