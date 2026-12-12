@@ -1,28 +1,28 @@
 use "std\\Math.eden";
 
 class String {
-	field int length;	// Must be first (by memory layout in asm)
-	field Array chars;
+    field int length;   // Must be first (by memory layout in asm)
+    field Array chars;
 
-	constructor String new(Array charsBuf, int len) {
-		let chars = charsBuf;		// buffer belongs to current string
-		let length = len;
-		return this;
-	}
+    constructor String new(Array charsBuf, int len) {
+        let chars = charsBuf;   // buffer belongs to current string
+        let length = len;
+        return this;
+    }
 
-	method int length() {
-		return length;
-	}
+    method int length() {
+        return length;
+    }
 
-	method char charAt(int i) {
-		return chars[i];
-	}
+    method char charAt(int i) {
+        return chars[i];
+    }
 
-	method Array data() {
-		return chars;
-	}
+    method Array data() {
+        return chars;
+    }
 
-	func String fromInt(int dataNum) {
+    func String fromInt(int dataNum) {
         var char buf;
         var int i, rem, len, start;
         var int maxIntStringSize;

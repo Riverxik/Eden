@@ -1,14 +1,14 @@
 use "std\\Win.eden";
 
 class IntToStr {
-	func void main() {
-		var String s;
-		do Win.println(String.fromInt(0));
-		do Win.println(String.fromInt(70007));
-		let s = String.fromInt(-42);
-		do Win.println(s);
-		do Win.printInt(s.length());
-		do Win.println(String.fromInt(-2147483648));
-		return;
-	}
+    func void main() {
+        var String s;
+        do Win.println(String.fromInt(0));
+        do Win.println(String.fromInt(70007));
+        let s = String.fromInt(-42);
+        do Win.println(s);
+        do Win.printInt(s.length());
+        do Win.println(String.fromInt(-2147483648));
+        return;
+    }
 }

@@ -1,28 +1,28 @@
 use "std\\Win.eden";
 
 class CharAccess {
-	func void main() {
-		var String a, succ, fail;
-		var Array buff;
-		var int i;
-		let a = "ABCD";
-		let succ = "correct";
-		let fail = "fail";
-		if (a.charAt(0) = 65) {
-			do Win.println(succ);
-		} else {
-			do Win.println(fail);
-		}
+    func void main() {
+        var String a, succ, fail;
+        var Array buff;
+        var int i;
+        let a = "ABCD";
+        let succ = "correct";
+        let fail = "fail";
+        if (a.charAt(0) = 65) {
+            do Win.println(succ);
+        } else {
+            do Win.println(fail);
+        }
 
-		let buff = alloc(4);			// Alloc new buffer to evade literal poisoning
-		let i = 0;
-		while (i < a.length()) {		// Copy chars in our buffer
-			let buff[i] = a.charAt(i);
-			let i = i + 1;
-		}
-		let buff[1] = 120;				// Change single char in the buffer
-		do Win.printDataLn(buff, 4);	// AxCD - buffer has changed
-		do Win.println(a);				// ABCD - literal has not
-		return;
-	}
+        let buff = alloc(4);            // Alloc new buffer to evade literal poisoning
+        let i = 0;
+        while (i < a.length()) {        // Copy chars in our buffer
+            let buff[i] = a.charAt(i);
+            let i = i + 1;
+        }
+        let buff[1] = 120;              // Change single char in the buffer
+        do Win.printDataLn(buff, 4);    // AxCD - buffer has changed
+        do Win.println(a);              // ABCD - literal has not
+        return;
+    }
 }

@@ -2,14 +2,14 @@ use "std\\String.eden";
 use "std\\Win.eden";
 
 class StringTest {
-	func void main() {
-		var String s;
-		let s = "Hello";
-		do Win.printDataLn(s.data(), s.length());	// Hello
-		do Win.printInt(s.length());				// 5
-		do Win.printInt(s.charAt(1)); 				// 101
-		do Win.print(String.new(s.data(), 3));		// Hel
-		do Win.println("lo Eden!");					// ...lo Eden!
-		return;
-	}
+    func void main() {
+        var String s;
+        let s = "Hello";
+        do Win.printDataLn(s.data(), s.length());   // Hello
+        do Win.printInt(s.length());                // 5
+        do Win.printInt(s.charAt(1));               // 101
+        do Win.print(String.new(s.data(), 3));      // Hel
+        do Win.println("lo Eden!");                 // ...lo Eden!
+        return;
+    }
 }
