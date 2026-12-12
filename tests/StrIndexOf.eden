@@ -1,0 +1,14 @@
+use "std\\Win.eden";
+
+class StrIndexOf {
+    func void main() {
+        var String s;
+        let s = "Hello";
+        do Win.printInt(s.indexOf('l'));    // 2
+        do Win.printInt(s.indexOf('H'));    // 0
+        do Win.printInt(s.indexOf('x'));    // -1
+        let s = "";
+        do Win.printInt(s.indexOf('e'));    // -1
+        return;
+    }
+}

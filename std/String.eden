@@ -22,6 +22,18 @@ class String {
         return chars;
     }
 
+    method int indexOf(char c) {
+        var int i;
+        let i = 0;
+        while (i < length) {
+            if (chars[i] = c) {
+                return i;
+            }
+            let i = i + 1;
+        }
+        return -1;
+    }
+
     method bool equals(String other) {
         var int i;
         if (~(length = other.length())) {
