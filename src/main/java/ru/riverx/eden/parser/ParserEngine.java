@@ -47,6 +47,7 @@ public class ParserEngine {
     private final List<Token> tokens;
     private final List<String> externWinCallList = new ArrayList<>();
     private final List<String> usedClasses = new ArrayList<>();
+    private final List<String> literalList = new ArrayList<>();
     private final SignatureTable signatureTable = new SignatureTable();
     private String className;
     private String mainFuncName;
@@ -126,6 +127,7 @@ public class ParserEngine {
         }
         asmCode.add("global Start\n");
         asmCode.add("section .data");
+        addLiterals(asmCode);
         asmCode.add("section .bss");
         asmCode.add("\teden_sp resd 1");
         asmCode.add("\teden_lcl resd 1");
@@ -177,17 +179,6 @@ public class ParserEngine {
         asmCode.add("\tpush    eax");                // ; heap handle
         asmCode.add("\tcall    HeapFree");
         asmCode.add("\tjmp eden_return");
-        // Eden Append Char
-        asmCode.add("eden_append_char:");
-        asmCode.add(";; base adr, char, shift");
-        asmCode.add("\tmov dword [eden_r13], eax"); // ; save return address
-        asmCode.add("\tpop ecx");                   // ; shift
-        asmCode.add("\tpop ebx");                   // ; char
-        asmCode.add("\tpop eax");                   // ; base adr
-        asmCode.add("\tpush eax");
-        asmCode.add("\tadd eax, ecx");
-        asmCode.add("\tmov [eax], bl");
-        asmCode.add("\tjmp [eden_r13]");
         // Eden inner Comparison EQ
         asmCode.add("eden_comp_eq:");
         asmCode.add("\tmov dword [eden_r13], eax");
@@ -257,6 +248,19 @@ public class ParserEngine {
         asmCode.add("eden_exit:");
         asmCode.add("\tpush 0");
         asmCode.add("\tcall ExitProcess");
+    }
+
+    private void addLiterals(List<String> asmCode) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < literalList.size(); i++) {
+            String curr = literalList.get(i);
+            for (int c = 0; c < curr.length(); c++) {
+                sb.append((int)curr.charAt(c)).append(",");
+            }
+            sb.append("0");
+            asmCode.add("\teden_str_" + i + ": db " + sb.toString());
+            sb.setLength(0);
+        }
     }
 
     private void addStaticVariables(List<String> asmCode) {
@@ -798,13 +802,8 @@ public class ParserEngine {
     }
 
     private void parseString(String inputStr) {
-        writer.writePush(CONSTANT, inputStr.length());
-        writer.writeCall("eden_alloc", 1);
-        for (int i = 0; i < inputStr.length(); i++) {
-            writer.writePush(CONSTANT, inputStr.charAt(i));
-            writer.writePush(CONSTANT, i);
-            writer.writeCall("eden_append_char", 3); // 0 is String base address, 1 is char, 2 shift
-        }
+        writer.writeConstant("eden_str_" + literalList.size());
+        literalList.add(inputStr);
     }
 
     private String parseKeywordConstant() {
