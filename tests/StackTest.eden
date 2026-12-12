@@ -1,0 +1,20 @@
+use "std\\Stack.eden";
+use "std\\Win.eden";
+
+class StackTest {
+	func void main() {
+		var int a;
+		var Stack st;
+		let st = Stack.new(3);
+		do st.push(70000);
+		do st.push(300);
+		do st.push(70007);
+		let a = st.pop();
+		do Win.printInt(a); // 70007
+		let a = st.pop();
+		do Win.printInt(a); // 300
+		let a = st.pop();
+		do Win.printInt(a); // 70000
+		return;
+	}
+}

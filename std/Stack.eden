@@ -11,12 +11,12 @@ use "std\\Error.eden";
 class Stack {
 
     field int maxSize;
-    field Array stackArray;
+    field int stackArray;
     field int top;
 
     constructor Stack new(int maxS) {
         let maxSize = maxS;
-        let stackArray = alloc(maxSize);
+        let stackArray = alloc(maxSize * 4);
         let top = -1;
         return this;
     }
@@ -29,7 +29,7 @@ class Stack {
             return; // Error stack overflow
         }
         let top = top + 1;
-        let stackArray[top*4] = value;
+        let stackArray[top] = value;
         return;
     }
 
@@ -37,9 +37,9 @@ class Stack {
         var int value;
         if (top = -1) {
             do Error.report(-2);
-            return; // Error stack underflow
+            return 0; // Error stack underflow
         }
-        let value = stackArray[top*4];
+        let value = stackArray[top];
         let top = top - 1;
         return value;
     }
@@ -48,9 +48,9 @@ class Stack {
         var int value;
         if (top = -1) {
             do Error.report(-2);
-            return; // Error stack underflow
+            return 0; // Error stack underflow
         }
-        let value = stackArray[top*4];
+        let value = stackArray[top];
         return value;
     }
 
