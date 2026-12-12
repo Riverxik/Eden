@@ -1,3 +1,5 @@
+use "std\\Math.eden";
+
 class String {
 	field int length;	// Must be first (by memory layout in asm)
 	field Array chars;
@@ -19,4 +21,44 @@ class String {
 	method Array data() {
 		return chars;
 	}
+
+	func String fromInt(int dataNum) {
+        var char buf;
+        var int i, rem, len, start;
+        var int maxIntStringSize;
+        var bool isNeg;
+
+        if (dataNum = -2147483648) {
+            return "-2147483648";
+        }
+
+        let maxIntStringSize = 12;
+        let buf = alloc(maxIntStringSize);
+
+        let i = maxIntStringSize - 2;
+        if (dataNum = 0) {
+            let buf[maxIntStringSize-2] = 48;
+            let i = i - 1;
+        } else {
+            if (dataNum < 0) {
+               let dataNum = -dataNum;
+               let isNeg = true;
+            }
+            while (dataNum > 0) {
+                let rem = Math.getReminder(dataNum, 10);
+                let dataNum = dataNum / 10;
+                let buf[i] = rem + 48;
+                let i = i - 1;
+            }
+            if (isNeg) {
+                let buf[i] = 45; // '-'
+                let i = i - 1;
+            }
+        }
+
+        let buf[maxIntStringSize-1] = 0;
+        let start = buf + i + 1;
+        let len = maxIntStringSize - i - 2;
+        return String.new(start, len);
+    }
 }
