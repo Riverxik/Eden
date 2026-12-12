@@ -37,6 +37,29 @@ class String {
         return true;
     }
 
+    method String concat(String other) {
+        var int total;
+        var Array buf;
+        let total = length + other.length();
+        let buf = alloc(total + 1);
+
+        do innerCopyTo(buf, 0, this);
+        do innerCopyTo(buf, length, other);
+        let buf[total] = 0;
+
+        return String.new(buf, total);
+    }
+
+    func void innerCopyTo(Array dst, int offset, String src) {
+        var int i;
+        let i = 0;
+        while (i < src.length()) {
+            let dst[offset + i] = src.charAt(i);
+            let i = i + 1;
+        }
+        return;
+    }
+
     func String fromInt(int dataNum) {
         var char buf;
         var int i, rem, len, start;

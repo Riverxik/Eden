@@ -1,0 +1,21 @@
+use "std\\Win.eden";
+
+class StrConcat {
+    func void main() {
+        var String a, b, c;
+        let a = "Hello, ";
+        let b = "Eden";
+        let c = a.concat(b);
+        do Win.println(c);                          // 'Hello, Eden'
+        do Win.printInt(c.length());                // 11
+        do Win.printInt(c.equals("Hello, Eden"));   // -1, it's true
+        do Win.print(a);                            // 'Hello, '
+        do Win.println(b);                          // 'Eden'
+        let a = "";
+        let b = "abc";
+        let c = a.concat(b);
+        let c = c.concat(a);
+        do Win.println(c);                          // 'abc'
+        return;
+    }
+}
