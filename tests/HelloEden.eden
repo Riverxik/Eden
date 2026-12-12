@@ -2,13 +2,7 @@ use "std\\Win.eden";
 
 class HelloEden {
     func void main() {
-        var int tmp;
-        var char c, ln;
-        let ln = alloc(1);
-        let ln[0] = 10;
-        let c = "Hello, Eden";
-        let tmp = Win.printData(c, 11);
-        let tmp = Win.printData(ln, 1);
+        do Win.println("Hello, Eden");
         return;
     }
 }

@@ -4,12 +4,12 @@ use "std\\Win.eden";
 class StringTest {
 	func void main() {
 		var String s;
-		let s = String.new("Hello", 5);
+		let s = "Hello";
 		do Win.printDataLn(s.data(), s.length());	// Hello
 		do Win.printInt(s.length());				// 5
 		do Win.printInt(s.charAt(1)); 				// 101
-		do Win.print(String.new("Hello ", 6));
-		do Win.println(String.new("Eden!", 5));		// Hello Eden!
+		do Win.print(String.new(s.data(), 3));		// Hel
+		do Win.println("lo Eden!");					// ...lo Eden!
 		return;
 	}
 }

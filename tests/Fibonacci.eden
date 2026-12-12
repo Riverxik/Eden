@@ -4,10 +4,10 @@ class Fibonacci {
     func void main() {
         var int n, i;
         let n = 8;
-        do Win.printData("Factorial of ", 13);
+        do Win.print("Factorial of ");
         do Win.printInt(n);
         do Win.printInt(factorial(n));
-        do Win.printData("Fibonacci of ", 13);
+        do Win.print("Fibonacci of ");
         do Win.printInt(n);
         while (i < n) {
             do Win.printInt(fibonacci(i));

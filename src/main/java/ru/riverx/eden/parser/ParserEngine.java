@@ -41,6 +41,7 @@ public class ParserEngine {
     private static final String TYPE_UNKNOWN = "unknown";
     private static final String TYPE_NULL = "null";
     private static final String TYPE_ARRAY = "Array";
+    private static final String TYPE_STRING = "String";
 
     private final List<String> primTypes = Arrays.asList("int", "char", "bool");
     private final List<String> primFuncTypes = Arrays.asList("int", "char", "bool", "void");
@@ -254,11 +255,15 @@ public class ParserEngine {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < literalList.size(); i++) {
             String curr = literalList.get(i);
-            for (int c = 0; c < curr.length(); c++) {
+            int currLen = curr.length();
+            // Length must be first (by memory layout in asm)
+            sb.append("\teden_str_").append(i).append(": dd ").append(currLen).append(", eden_str_").append(i).append("_data\n");
+            sb.append("\teden_str_").append(i).append("_data: db ");
+            for (int c = 0; c < currLen; c++) {
                 sb.append((int)curr.charAt(c)).append(",");
             }
             sb.append("0");
-            asmCode.add("\teden_str_" + i + ": db " + sb.toString());
+            asmCode.add(sb.toString());
             sb.setLength(0);
         }
     }
@@ -745,7 +750,7 @@ public class ParserEngine {
                 String strConst = currentToken.getValue();
                 acceptToken();
                 parseString(strConst);
-                return TYPE_ARRAY;
+                return TYPE_STRING;
             }
             case KEYWORD: {
                 String keywordType = parseKeywordConstant();

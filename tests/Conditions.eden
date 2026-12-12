@@ -17,16 +17,16 @@ class Conditions {
 
     func void singleIf(int number) {
         if (number < 5) {
-            do Win.printDataLn("Number is less than 5", 21);
+            do Win.println("Number is less than 5");
         }
         return;
     }
 
     func void ifWithElse(int number) {
         if (number < 5) {
-            do Win.printDataLn("Number is less than 5", 21);
+            do Win.println("Number is less than 5");
         } else {
-            do Win.printDataLn("Number is more than 5", 21);
+            do Win.println("Number is more than 5");
         }
         return;
     }
@@ -34,12 +34,12 @@ class Conditions {
     func void ifWithNestedElse(int number) {
         do Win.printInt(number);
         if (number < 5) {
-            do Win.printDataLn("Number is less than 5", 21);
+            do Win.println("Number is less than 5");
         } else {
             if (number > 5) {
-                do Win.printDataLn("Number is more than 5", 21);
+                do Win.println("Number is more than 5");
             } else {
-                do Win.printDataLn("Number is 5", 11);
+                do Win.println("Number is 5");
             }
         }
         return;

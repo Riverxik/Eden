@@ -1,5 +1,5 @@
 class String {
-	field int length;
+	field int length;	// Must be first (by memory layout in asm)
 	field Array chars;
 
 	constructor String new(Array charsBuf, int len) {
