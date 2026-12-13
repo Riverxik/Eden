@@ -10,6 +10,7 @@ public class EdenTest {
     private static boolean isCaptureMode = false;
     private static boolean isFullTesting = false;
     private static boolean isDebugMode = false;
+    private static boolean isRunMode = false;
     private static String compilerCmd = "java -jar Eden.jar";
 
     public static void main(String[] args) throws IOException, InterruptedException {
@@ -18,6 +19,8 @@ public class EdenTest {
         int exitCode = 0;
         if (isCaptureMode) {
             exitCode = runCaptureMode(sourceName);
+        } else if (isRunMode) {
+            exitCode = runTestWithoutCapture(sourceName);
         } else if (isFullTesting) {
             exitCode = runFullTestingMode();
         } else {
@@ -54,6 +57,17 @@ public class EdenTest {
         }
     }
 
+    private static int runTestWithoutCapture(String sourceName) throws InterruptedException {
+        try {
+            String output = compileAndRun(sourceName);
+            System.out.println("[OUTPUT]\n" + output + "\n[OUTPUT]");
+            return 0;
+        } catch (IOException ex) {
+            System.err.println(ex.getMessage());
+            return 1;
+        }
+    }
+
     private static int checkTestAndReturnErrorCount(String sourceName) throws InterruptedException {
         try {
             String expectedOutput = readTestOutput(sourceName);
@@ -74,12 +88,14 @@ public class EdenTest {
         System.out.println("  -f             run all tests in the `tests` folder");
         System.out.println("  -e <command>   command used to invoke the compiler");
         System.out.println("                 (default: \"" + compilerCmd + "\")");
+        System.out.println("  -run           run test without capturing output");
         System.out.println();
         System.out.println("Examples:");
         System.out.println("  EdenTest -s tests/HelloEden.eden");
         System.out.println("  EdenTest -c -s tests/HelloEden.eden");
         System.out.println("  EdenTest -f");
-        System.out.println("  EdenTest -e \"java -jar target/Eden-0.5.jar\" -f");
+        System.out.println("  EdenTest -e \"java -jar target/eden.jar\" -f");
+        System.out.println("  EdenTest -e \"java -jar target/eden.jar\" -s tests/HelloEden.eden -run");
     }
 
     private static String parseArgs(String[] args) {
@@ -108,6 +124,8 @@ public class EdenTest {
                 isFullTesting = true;
             } else if (args[i].equalsIgnoreCase("-debug")) {
                 isDebugMode = true;
+            } else if (args[i].equalsIgnoreCase("-run")) {
+                isRunMode = true;
             }
             i++;
         }
