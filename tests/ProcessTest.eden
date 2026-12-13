@@ -1,0 +1,12 @@
+use "std\\Process.eden";
+use "std\\Win.eden";
+
+class ProcessTest {
+    func void main() {
+        var int res;
+        let res = Process.run("cmd /c exit 3");
+        do Win.print("Process ended with code: ");
+        do Win.printInt(res);
+        return;
+    }
+}

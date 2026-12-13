@@ -1,0 +1,44 @@
+use "std\\Error.eden";
+
+class Process {
+    func int run(String cmdLine) {
+        var int si, pi, i, res, exitCode, lpExitCode, hProcess, hThread;
+        var Array cmdLineData;
+        var int infinite;
+        var String cmdLineCopyStr, msg;
+
+        let si = alloc(4 * 17); // 68
+        let pi = alloc(4 * 4);  // [hProcess, hTread, pid, tid]
+        let si[0] = 68;
+        let i = 1;
+        while (i < 17) {
+            let si[i] = 0;
+            let i = i + 1;
+        }
+        let cmdLineCopyStr = cmdLine.concat(""); // Don't use string literal, buffer can modify it -> make copy though concat
+        let cmdLineData = cmdLineCopyStr.data();
+        let res = win("CreateProcessA", 0, cmdLineData, 0,0, 0, 0, 0,0, si, pi);
+        if (res = 0) {
+            let msg = "Can't run cmd: ";
+            let msg = msg.concat(cmdLine);
+            do Error.fatal(msg, 1);
+        }
+
+        let infinite = -1;
+        let hProcess = pi[0];
+        let res = win("WaitForSingleObject", hProcess, infinite);
+
+        let lpExitCode = alloc(4);
+        let res = win("GetExitCodeProcess", hProcess, lpExitCode);
+        let exitCode = lpExitCode[0];
+
+        let res = win("CloseHandle", hProcess);
+        let hThread = pi[1];
+        let res = win("CloseHandle", hThread);
+
+        let res = free(lpExitCode);
+        let res = free(si);
+        let res = free(pi);
+        return exitCode;
+    }
+}
