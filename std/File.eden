@@ -36,6 +36,31 @@ class File {
     }
 
     func int write(String path, String content) {
-        return 0;
+        var int res, hFile;
+        var int genericWrite, createAlways, errorCode;
+        var int contentLen;
+        var Array pathData, contentData, bufWritten;
+        var String msg;
+        
+        let genericWrite = 1073741824;
+        let createAlways = 2;
+        let errorCode = -1;
+
+        let pathData = path.data();
+        let contentLen = content.length();
+        let contentData = content.data();
+        let bufWritten = alloc(4);
+
+        let hFile = win("CreateFileA", pathData, genericWrite, 0, 0, createAlways, 0, 0);
+        if (hFile = errorCode) {
+            let msg = "Can't write to file: ";
+            let msg = msg.concat(path);
+            do Error.fatal(msg, 1);
+        }
+
+        let res = win("WriteFile", hFile, contentData, contentLen, bufWritten, 0);
+        let res = win("CloseHandle", hFile);
+        let res = free(bufWritten);
+        return contentLen;
     }
 }

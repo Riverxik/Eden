@@ -1,0 +1,24 @@
+use "std\\File.eden";
+
+class FileWrite {
+    func void main() {
+        var String path, content, msg;
+        var int bytesWritten;
+        var String contentFromFile;
+        let path = "tests\\FileWrite.txt";
+        let content = "Hello Eden to File!";
+        let bytesWritten = File.write(path, content);
+        let msg = "Written to file: ";
+        let msg = msg.concat(path);
+        do Win.print(msg.concat(", bytes: "));
+        do Win.printInt(bytesWritten);
+        let contentFromFile = File.read(path);
+        if (contentFromFile.equals(content)) {
+            do Win.println("Content from file is equal");
+            do Win.println(contentFromFile);
+        } else {
+            do Win.println("Content from file does not equal");
+        }
+        return;
+    }
+}

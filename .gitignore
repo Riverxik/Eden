@@ -5,6 +5,7 @@
 examplesTmp/
 /src/main/antlr4/Eden.g4
 /tests/StaticField.eden_bk
+/tests/FileWrite.txt
 Eden.bk.txt
 *.asm
 *.obj
