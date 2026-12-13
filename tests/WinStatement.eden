@@ -1,0 +1,9 @@
+class WinStatement {
+    func void main() {
+        var int tmp;
+        let tmp = alloc(4);
+        do free(tmp);
+        do win("ExitProcess", 7);
+        return;
+    }
+}

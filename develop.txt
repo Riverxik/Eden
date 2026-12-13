@@ -31,8 +31,8 @@
 
 -- 2. ОС и рантайм (блокеры) --
 [x] Чтение/запись файлов через win-call (основа: archive/examples/ReadFromFile.eden)
-[] Запуск процессов (nasm, golink) через win-call
-[] Возможность игнорировать результат wincall (statement)
+[x] Запуск процессов (nasm, golink) через win-call
+[x] Возможность игнорировать результат wincall (statement)
 [?] Интринзик asm { ... }
 
 -- 3. Стандартная библиотека --

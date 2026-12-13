@@ -593,7 +593,12 @@ public class ParserEngine {
 
     private void parseDo() {
         expectTokenValue(DO); acceptToken();
-        subroutineCall();
+        if (expectTokenValue(false, WIN, FREE)) {
+            parseKeywordConstant();
+            acceptToken();
+        } else {
+            subroutineCall();
+        }
         expectTokenValue(";"); acceptToken();
         writer.writePop(TEMP, 0); // We don't need to store result in 'do' statement.
     }
