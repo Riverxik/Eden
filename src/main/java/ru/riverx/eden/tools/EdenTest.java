@@ -11,7 +11,7 @@ public class EdenTest {
     private static boolean isFullTesting = false;
     private static boolean isDebugMode = false;
     private static boolean isRunMode = false;
-    private static String compilerCmd = "java -jar Eden.jar";
+    private static String compilerCmd = "java -jar target\\eden.jar";
 
     public static void main(String[] args) throws IOException, InterruptedException {
         if (args.length == 0) { printHelp(); return; }
