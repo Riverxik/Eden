@@ -18,9 +18,9 @@ Eden is planned to be:
 - [ ] Self-hosted (Java is used only as an initial bootstrap, once the language is mature enough I'm going to rewrite it in itself)
 
 The stuff required for be self-hosted (In my opinion):
-- [ ] Support reading from file
-- [ ] Support writing to file  
-- [ ] Support executing external programs
+- [x] Support reading from file
+- [x] Support writing to file  
+- [x] Support executing external programs
 - [x] Class declarations
 - [x] Function declarations
 - [x] Method declarations
@@ -31,6 +31,7 @@ The stuff required for be self-hosted (In my opinion):
 - [x] Type: Boolean
 - [x] Type: Char
 - [x] Notion of Array
+- [x] String class
 - [ ] List structure
 - [x] Stack structure
 - [x] Conditional statements (if-else)
