@@ -496,6 +496,15 @@ public class ParserEngine {
                 default: break;
             }
         }
+        if (!expectTokenValue(false, "}")) {
+            throw error(
+                currentToken, 
+                String.format(
+                    "Unknown statement '%s', expected let/do/if/while/return", 
+                    currentToken.getValue()
+                )
+            );
+        }
     }
 
     private void parseLet() {

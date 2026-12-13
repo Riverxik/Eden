@@ -1,0 +1,7 @@
+class UnknownInstruction {
+    func void main() {
+        var int x;
+        x = 5;
+        return;
+    }
+}

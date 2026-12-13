@@ -1,0 +1,2 @@
+1;
+ERROR: [tests\UnknownInstruction.eden:4]: Unknown statement 'x', expected let/do/if/while/return
