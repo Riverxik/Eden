@@ -863,16 +863,7 @@ public class ParserEngine {
                 String winCallName = expectAndGetStringConstant();
                 if (expectTokenValue(false, ",")) { acceptToken(); }
                 ExpressionListInfo expressionListInfo = parseExpressionList();
-                int nArgs = expressionListInfo.count;
-                if (nArgs != 0) {
-                    List<VM2Asm> currentCode = writer.getCode();
-                    List<VM2Asm> tmpList = new ArrayList<>();
-                    for (int i = currentCode.size() - 1, c = 0; c < nArgs; c++, i--) {
-                        tmpList.add(currentCode.get(i));
-                        currentCode.remove(i);
-                    }
-                    currentCode.addAll(tmpList);
-                }
+                reverseArgumentInGroups(writer.getCode(), expressionListInfo.startCodeNumList); // Arguments calculates from right to left (in reverse order)
                 writer.writeRawCall(winCallName);
                 if (!externWinCallList.contains(winCallName)) { externWinCallList.add(winCallName); }
                 expectTokenValue(")"); // Does not accept here, cause after keyword constant acceptToken will call.
@@ -880,6 +871,26 @@ public class ParserEngine {
             }
             default:
                 throw error(currentToken, "Unknown keyword");
+        }
+    }
+
+    private void reverseArgumentInGroups(List<VM2Asm> currentCode, List<Integer> argStartIndices) {
+        int argsEndIndex = currentCode.size();
+        if (argStartIndices == null || argStartIndices.size() <= 1) {
+            return;
+        }
+        int firstArgStart = argStartIndices.get(0);
+        List<VM2Asm> reversedArgs = new ArrayList<>(argsEndIndex - firstArgStart);
+        for (int i = argStartIndices.size() - 1; i>= 0; i--) {
+            int start = argStartIndices.get(i);
+            int end = (i + 1 < argStartIndices.size()) ? argStartIndices.get(i + 1) : argsEndIndex;
+            for (int j = start; j < end; j++) {
+                reversedArgs.add(currentCode.get(j));
+            }
+        }
+
+        for (int i = 0; i < reversedArgs.size(); i++) {
+            currentCode.set(firstArgStart + i, reversedArgs.get(i));
         }
     }
 
@@ -942,21 +953,24 @@ public class ParserEngine {
 
     private ExpressionListInfo parseExpressionList() {
         if (expectTokenValue(false, ")")) {
-            return new ExpressionListInfo(0, new ArrayList<String>());
+            return new ExpressionListInfo(0, new ArrayList<>(), new ArrayList<>());
         }
         int count = 1;
         List<String> expressionTypes = new ArrayList<>();
+        List<Integer> startCodeNumList = new ArrayList<>();
+        startCodeNumList.add(writer.getCode().size());
         expressionTypes.add(parseExpression());
         while (!expectTokenValue(false, ")")) {
             if (expectTokenValue( ",")) {
                 acceptToken();
+                startCodeNumList.add(writer.getCode().size());
                 expressionTypes.add(parseExpression());
                 count++;
             } else {
                 throw error(currentToken, "Expected ',' or ')' but found");
             }
         }
-        return new ExpressionListInfo(count, expressionTypes);
+        return new ExpressionListInfo(count, expressionTypes, startCodeNumList);
     }
 
     private void parseIdentifiers(String kind, String type) {
@@ -1072,10 +1086,12 @@ public class ParserEngine {
     private static class ExpressionListInfo {
         private final int count;
         private final List<String> expressionTypes;
+        private final List<Integer> startCodeNumList;
 
-        private ExpressionListInfo(int count, List<String> expressionTypes) {
+        private ExpressionListInfo(int count, List<String> expressionTypes, List<Integer> startCodeNumList) {
             this.count = count;
             this.expressionTypes = expressionTypes;
+            this.startCodeNumList = startCodeNumList;
         }
     }
 }
