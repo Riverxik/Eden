@@ -1,0 +1,41 @@
+use "std\\Error.eden";
+use "std\\Win.eden";
+
+class File {
+
+    func String read(String path) {
+        var int hSelfFile;
+        var int lpFileSize;
+        var int readFile, openExisting, errorCode; // Constants
+        var int result;
+        var Array hReadBuf, pathData, tmpBuf;
+        var String msg;
+
+        let pathData = path.data();
+        let tmpBuf = alloc(4);
+        let readFile = 1;
+        let openExisting = 3;
+        let errorCode = -1;
+
+        // Trying to open the file
+        let hSelfFile = win("CreateFileA", pathData, readFile, 0, 0, openExisting, 0, 0);
+        if (~(hSelfFile = errorCode)) {
+            let lpFileSize = win("GetFileSize", hSelfFile, 0);                          // Successfully opened the file, trying to get its size.
+            let hReadBuf = alloc(lpFileSize + 1);                                       // Allocate enough memory to read the whole content
+            let hReadBuf[lpFileSize] = 0;
+            let result = win("ReadFile", hSelfFile, hReadBuf, lpFileSize, tmpBuf, 0);   // Reading into memory
+            let result = win("CloseHandle", hSelfFile);                                 // Do not forget to close handler
+            let result = free(tmpBuf);
+        } else {
+            // Receive error code, something went wrong...
+            let msg = "Can't read file: ";
+            let msg = msg.concat(path);
+            do Error.fatal(msg, 1);
+        }
+        return String.new(hReadBuf, lpFileSize);
+    }
+
+    func int write(String path, String content) {
+        return 0;
+    }
+}

@@ -25,7 +25,7 @@
     [] Проверить последовательность передачи аргументов в функцию.
 
 -- 2. ОС и рантайм (блокеры) --
-[] Чтение/запись файлов через win-call (основа: archive/examples/ReadFromFile.eden)
+[+/-] Чтение/запись файлов через win-call (основа: archive/examples/ReadFromFile.eden)
 [] Запуск процессов (nasm, golink) через win-call
 [] Возможность игнорировать результат wincall (statement)
 [?] Интринзик asm { ... }

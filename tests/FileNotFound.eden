@@ -1,0 +1,8 @@
+use "std\\File.eden";
+
+class FileNotFound {
+    func void main() {
+        do File.read("filenotfound");
+        return;
+    }
+}

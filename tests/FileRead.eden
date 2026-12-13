@@ -1,0 +1,12 @@
+use "std\\File.eden";
+use "std\\Win.eden";
+
+class FileRead {
+    func void main() {
+        var String path, fileContent;
+        let path = "tests\\FileRead.txt";
+        let fileContent = File.read(path);
+        do Win.println(fileContent);
+        return;
+    }
+}

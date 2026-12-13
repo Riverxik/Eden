@@ -19,4 +19,11 @@ class Error {
         return;
     }
 
+    func void fatal(String msg, int code) {
+        var int tmp;
+        do Win.println(msg);
+        let tmp = win("ExitProcess", code);
+        return;
+    }
+
 }
