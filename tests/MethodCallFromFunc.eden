@@ -1,0 +1,11 @@
+class MethodCallFromFunc {
+    
+    func void main() {
+        do m();
+        return;
+    }
+
+    method void m() {
+        return;
+    }
+}

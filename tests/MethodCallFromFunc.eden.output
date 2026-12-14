@@ -1,0 +1,2 @@
+1;
+ERROR: [tests\MethodCallFromFunc.eden:4]: Cannot call method 'm' from a function: there is no 'this'. Use obj.m()

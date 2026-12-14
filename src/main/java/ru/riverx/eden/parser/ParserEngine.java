@@ -42,6 +42,9 @@ public class ParserEngine {
     private static final String TYPE_NULL = "null";
     private static final String TYPE_ARRAY = "Array";
     private static final String TYPE_STRING = "String";
+    public static final int CONSTRUCTOR_SUB_INDEX = 0;
+    public static final int FUNCTION_SUB_INDEX = 1;
+    public static final int METHOD_SUB_INDEX = 2;
 
     private final List<String> primTypes = Arrays.asList("int", "char", "bool");
     private final List<String> primFuncTypes = Arrays.asList("int", "char", "bool", "void");
@@ -49,11 +52,13 @@ public class ParserEngine {
     private final List<String> externWinCallList = new ArrayList<>();
     private final List<String> usedClasses = new ArrayList<>();
     private final List<String> literalList = new ArrayList<>();
+    private final List<String> classMethods = new ArrayList<>();
     private final SignatureTable signatureTable = new SignatureTable();
     private String className;
     private String mainFuncName;
     private int index;
     private Token currentToken;
+    private int currentSubIndex;
     private boolean wasReturn = false;
     private final long compilationTime;
     private final SymbolTable symbolTable;
@@ -341,6 +346,7 @@ public class ParserEngine {
         validateClassName();
         parseClassName();
         expectTokenValue("{"); acceptToken();
+        defineClassMethods();
         parseClassVarDec();
         parseSubroutineDec();
         expectTokenValue("}");
@@ -352,6 +358,24 @@ public class ParserEngine {
     private void validateClassName() {
         if (!currentToken.getValue().equals(className)) {
             throw error(currentToken, "Name of the class must be equal to the filename");
+        }
+    }
+
+    private void defineClassMethods() {
+        classMethods.clear();
+        for (int i = index; i < tokens.size(); i++) {
+            Token currTok = tokens.get(i);
+            if (!currTok.getType().equals(Token.TokenType.KEYWORD)) {
+                continue;
+            }
+            if (currTok.getValue().equals("class")) {
+                break;
+            }
+            if (currTok.getValue().equals("method")) {
+                if (i + 2 < tokens.size()) { // method <type> <name>
+                    classMethods.add(tokens.get(i+ METHOD_SUB_INDEX).getValue());
+                }
+            }
         }
     }
 
@@ -385,7 +409,8 @@ public class ParserEngine {
     private void parseSubroutineDec() {
         while (expectTokenValue(false, "constructor", "func", "method")) {
             int subIndex = parseSubroutineKind();
-            boolean isSubroutineMethod = subIndex == 2;
+            currentSubIndex = subIndex;
+            boolean isSubroutineMethod = subIndex == METHOD_SUB_INDEX;
             if (isSubroutineMethod) { symbolTable.defineSubroutine("this", className, "arg"); }
             String returnType = parseSubroutineType(true);
             String subName = parseIdentifier();
@@ -400,11 +425,11 @@ public class ParserEngine {
     }
 
     private int parseSubroutineKind() {
-        int idx = -1;
+        int idx;
         switch (currentToken.getValue()) {
-            case "constructor": idx = 0; break;
-            case "func": idx = 1; break;
-            case "method": idx = 2; break;
+            case "constructor": idx = CONSTRUCTOR_SUB_INDEX; break;
+            case "func": idx = FUNCTION_SUB_INDEX; break;
+            case "method": idx = METHOD_SUB_INDEX; break;
             default: throw error(currentToken, "Unexpected kind of subroutine");
         }
         acceptToken();
@@ -475,11 +500,11 @@ public class ParserEngine {
 
     private void writeSubroutineDeclaration(int subIndex, String subName) {
         writer.writeFunction(className + "." + subName, symbolTable.varCount(SymbolKind.VAR));
-        if (subIndex == 0) { // constructor
+        if (subIndex == CONSTRUCTOR_SUB_INDEX) {
             writer.writePush(CONSTANT, symbolTable.varCount(SymbolKind.FIELD) * 4);
             writer.writeCall("eden_alloc", 1);
             writer.writePop(POINTER, 0);
-        } else if (subIndex == 2) { // method
+        } else if (subIndex == METHOD_SUB_INDEX) {
             writer.writePush(ARGUMENT, 0);
             writer.writePop(POINTER, 0);
         }
@@ -940,6 +965,15 @@ public class ParserEngine {
         } else {
             // sqrt(); // We assume that in this case function sqrt belongs to the current class.
             callName = className + "." + identifierName;
+            if (classMethods.contains(identifierName)) {
+                if (currentSubIndex == FUNCTION_SUB_INDEX) {
+                    throw error(callToken, "Cannot call method '" + identifierName + "' from a function: there is no 'this'. Use obj." + identifierName + "()");
+                } else {
+                    writer.writePush(POINTER, 0);
+                    nArgs++;
+                    actualArgTypes.add(className);
+                }
+            }
         }
         expectTokenValue("("); acceptToken();
         ExpressionListInfo expressionListInfo = parseExpressionList();

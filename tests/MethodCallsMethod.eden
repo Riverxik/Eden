@@ -1,0 +1,44 @@
+use "std\\Win.eden";
+
+class MethodCallsMethod {
+    field int myField;
+
+    constructor MethodCallsMethod new(int initial) {
+        let myField = initial;
+        do Win.print("Constructor value: ");
+        do Win.printInt(myField);
+        do a();
+        do Win.print("Constructor after a(): ");
+        do Win.printInt(myField);
+        return this;
+    }
+
+    func void main() {
+        var MethodCallsMethod inst;
+        let inst = MethodCallsMethod.new(64);
+        do Win.print("Initial value: ");
+        do Win.printInt(inst.get());
+        do inst.a();
+        do Win.print("After a() call: ");
+        do Win.printInt(inst.get());
+        return;
+    }
+
+    method int get() {
+        return myField;
+    }
+
+    func int getFive() {
+        return 5;
+    }
+
+    method void a() {
+        do b(getFive());
+        return;
+    }
+
+    method void b(int n) {
+        let myField = myField + n;
+        return;
+    }
+}
