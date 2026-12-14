@@ -1,0 +1,32 @@
+use "std\\List.eden";
+use "std\\Win.eden";
+
+class ListTest {
+    func void main() {
+        var int i;
+        var List list;
+        let list = List.new(2);
+        let i = 0;
+        while (i < 10) {
+            do list.add(i);
+            let i = i + 1;
+        }
+        do Win.println("List after 10 add:");
+        let i = 0;
+        while (i < list.size()) {
+            do Win.print(String.fromInt(list.get(i))); // Holy!
+            let i = i + 1;
+        }
+
+        do list.set(6, 9);
+        do list.set(9, 6);
+        do Win.println("");
+        do Win.println("List after 6 and 9 set");
+        let i = 0;
+        while (i < 10) {
+            do Win.print(String.fromInt(list.get(i)));
+            let i = i + 1;
+        }
+        return;
+    }
+}

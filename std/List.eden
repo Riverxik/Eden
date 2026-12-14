@@ -1,0 +1,65 @@
+use "std\\Error.eden";
+
+class List {
+    field int size;
+    field int capacity;
+    field int data;
+
+    constructor List new(int initialCapacity) {
+        if (initialCapacity = 0) {
+            let initialCapacity = 8;
+        }
+        let capacity = initialCapacity;
+        let size = 0;
+        let data = alloc(initialCapacity * 4);
+        return this;
+    }
+
+    method void add(int value) {
+        if (size = capacity) {
+            do grow();
+        }
+        let data[size] = value;
+        let size = size + 1;
+        return;
+    }
+
+    method int get(int i) {
+        if (i < 0) {
+            do Error.fatal("List: index out of range", 1);
+        }
+        if (i > (size - 1)) {
+            do Error.fatal("List: index out of range", 1);
+        }
+        return data[i];
+    }
+
+    method void set(int i, int value) {
+        if (i < 0) {
+            do Error.fatal("List: index out of range", 1);
+        }
+        if (i > (size - 1)) {
+            do Error.fatal("List: index out of range", 1);
+        }
+        let data[i] = value;
+        return;
+    }
+
+    method int size() {
+        return size;
+    }
+    
+    method void grow() {
+        var int newData, i;
+        let newData = alloc(2 * capacity * 4);
+        let i = 0;
+        while (i < capacity) {
+            let newData[i] = data[i];
+            let i = i + 1;
+        }
+        do free(data);
+        let data = newData;
+        let capacity = 2 * capacity;
+        return;
+    }
+}

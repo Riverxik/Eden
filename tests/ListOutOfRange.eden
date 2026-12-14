@@ -1,0 +1,11 @@
+use "std\\List.eden";
+
+class ListOutOfRange {
+    func void main() {
+        var int d;
+        var List l;
+        let l = List.new(2);
+        let d = l.get(9); // index out of range.
+        return;
+    }
+}
